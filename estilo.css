@@ -40,7 +40,7 @@ body{--izq:0px}
 #panel section{padding:14px 16px;border-top:1px solid var(--borde)}#panel section:first-of-type{border:0}
 #panel h2{font-size:18px;margin:0 0 8px}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-input[type=search],.pop input{width:100%;min-height:44px;font:inherit;color:inherit;background:light-dark(#fffaf0,#0c2530);border:1px solid var(--borde);border-radius:6px;padding:6px 10px}
+input[type=search],.pop input,.campo input,.campo select,textarea{width:100%;min-height:44px;font:inherit;color:inherit;background:light-dark(#fffaf0,#0c2530);border:1px solid var(--borde);border-radius:6px;padding:6px 10px}
 #hallados{margin-top:6px}#hallados button,#mios button{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:left;padding:6px 8px}#hallados p,#mios p{margin:6px 0;font-size:15px}
 #hallados small{margin-left:auto;font-size:13px}
 .cat{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;padding:6px 8px}
@@ -61,4 +61,14 @@ input[type=search],.pop input{width:100%;min-height:44px;font:inherit;color:inhe
 .leaflet-popup-content{font:16px/1.4 "Iowan Old Style",Palatino,Georgia,serif;margin:12px 16px;min-width:180px}
 .pop h3{margin:0;font-size:18px}.pop p{margin:2px 0 0}.pop button{margin-top:8px}.pop label{display:block;font-size:14px;margin-bottom:2px}
 .leaflet-container a.leaflet-popup-close-button{color:inherit;width:32px;height:32px;line-height:30px}
+/* Modo editor */
+[hidden]{display:none!important}
+.campo{margin:8px 0}.campo label{display:block;font-size:14px;margin-bottom:2px}textarea{min-height:0;resize:vertical;display:block}
+#dm h3{font-size:16px;margin:14px 0 6px}#dm p{margin:8px 0;font-size:15px}.lleno{width:100%;margin-bottom:8px}
+#copiar,#editar{background:#1b5163;color:#fff;border-color:#1b5163}#copiar:hover:enabled,#editar:hover:enabled{background:#26697f}
+summary:before{content:'';width:0;height:0;border:5px solid transparent;border-left:8px solid;margin-right:6px}details[open] summary:before{transform:rotate(90deg) translate(2px,3px)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:light-dark(#f1e8d2,#12313c)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.futuro{opacity:.55!important}.futuro .p,.futuro.pin i{outline:1.5px dashed #fff;outline-offset:2px}
+.editando .lugar,.editando .pin{cursor:grab}
 @media(prefers-reduced-motion:reduce){*,*:after{transition:none!important;animation:none!important}}
