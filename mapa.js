@@ -1,17 +1,16 @@
+// Mapa de Nostos. Dos vistas: el mundo y la región. La misión se abre como ficha.
 {
-// Un solo mapa continuo. Cada nivel es una imagen colocada en su sitio, que aparece sola al acercarse.
 const $=s=>document.querySelector(s),ll=(x,y)=>L.latLng(-y,x),caja=(x,y,w,h)=>L.latLngBounds(ll(x,y+h),ll(x+w,y));
-const cx=z=>z.x+z.w/2,cy=z=>z.y+z.h/2,lado=z=>Math.min(Math.max(9,z.w*.09),z.w*.4);
-const cuadro=(x,y,l)=>[x-l/2,y-l/2,l,l];
-for(const z of ZONAS){z.caja=caja(z.x,z.y,z.w,z.h);z.foto4=cuadro(cx(z),cy(z),Math.max(z.w,z.h)*1.3)} // cuadrado que cubre la imagen del continente
+const cx=z=>z.x+z.w/2,cy=z=>z.y+z.h/2;
+for(const z of ZONAS)z.caja=caja(z.x,z.y,z.w,z.h);
 // La región de una misión es la que contiene su punto (la más pequeña), o la más cercana.
 const zonaMas=(x,y)=>[...ZONAS].sort((a,b)=>{const f=z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h?z.w*z.h/1e9:Math.hypot(x-cx(z),y-cy(z));return f(a)-f(b)})[0];
-function ubicar(m){m.z=zonaMas(m.x,m.y);m.caja=caja(...cuadro(m.x,m.y,lado(m.z)));m.foto4=cuadro(m.x,m.y,lado(m.z)*2.4)}
+function ubicar(m){m.z=zonaMas(m.x,m.y)}
 // --- Borrador del editor (solo con ?dm) ---
 const esDM=new URLSearchParams(location.search).has('dm'),BORRADOR='nostos-borrador',SESION_MAX=60;
 let inicial=SESION_INICIAL,editando=false,aviso='';
 const toma=(o,c)=>Object.fromEntries(c.filter(k=>o[k]!==undefined&&o[k]!=='').map(k=>[k,o[k]]));
-const estado=()=>({sesion:inicial,zonas:ZONAS.map(o=>toma(o,['id','nombre','x','y','w','h','foto'])),misiones:MISIONES.map(o=>toma(o,['id','nombre','desde','x','y','nota','foto'])),
+const estado=()=>({sesion:inicial,zonas:ZONAS.map(o=>toma(o,['id','nombre','x','y','w','h','foto'])),misiones:MISIONES.map(o=>toma(o,['id','nombre','desde','x','y','nota','dificultad','recompensa','mapa','arte'])),
  lugares:LUGARES.map(o=>toma(o,['id','tipo','nombre','x','y','desde','nota'])),rutas:RUTAS.map(o=>toma(o,['id','nombre','puntos','desde','nota']))});
 const publicado=JSON.stringify(estado());
 function aplicar(e){inicial=e.sesion;e.zonas.forEach(q=>{const z=ZONAS.find(z=>z.id===q.id);if(z)z.nombre=q.nombre});
@@ -19,136 +18,137 @@ function aplicar(e){inicial=e.sesion;e.zonas.forEach(q=>{const z=ZONAS.find(z=>z
 if(esDM)try{const b=JSON.parse(localStorage.getItem(BORRADOR));if(b){if(JSON.stringify(b.datos)===publicado)localStorage.removeItem(BORRADOR);
  else{aplicar(b.datos);editando=true;if(b.base!==publicado)aviso='La página publicada cambió después de empezar este borrador. Si lo copias, reemplazará esos cambios.'}}}catch{}
 MISIONES.forEach(ubicar);
+const crea=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+function boton(t,f){const b=crea('button',t);b.onclick=f;return b}
 const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches,MUNDO=caja(55,55,890,890);
-const map=L.map('map',{crs:L.CRS.Simple,zoomSnap:0,zoomDelta:1,wheelPxPerZoomLevel:90,wheelDebounceTime:25,minZoom:-4,maxZoom:12,attributionControl:false,zoomControl:false,maxBoundsViscosity:.7});
+const map=L.map('map',{crs:L.CRS.Simple,zoomSnap:0,zoomDelta:.6,wheelPxPerZoomLevel:110,minZoom:-4,maxZoom:12,attributionControl:false,zoomControl:false,maxBoundsViscosity:.8});
 L.control.zoom({position:'topright',zoomInTitle:'Acercar',zoomOutTitle:'Alejar'}).addTo(map);
-const izq=()=>innerWidth>760&&document.body.classList.contains('abierto')?330:0;
-const margen=()=>{const m=innerWidth<=760;return{paddingTopLeft:[12+izq(),m?70:20],paddingBottomRight:[12,m?$('#pie').offsetHeight+18:20]}};
-const encuadre=b=>map._getBoundsCenterZoom(b,margen());
-let fitM,sesion=inicial,donde={n:'mundo'},volando=false;
-const medir=()=>{const tope=map.getMaxZoom();map.setMaxZoom(12);fitM=encuadre(MUNDO).zoom;for(const o of[...ZONAS,...MISIONES])o.fit=encuadre(o.caja).zoom;map.setMaxZoom(Math.max(tope,map.getZoom()))};
+const movil=()=>innerWidth<=760,izq=()=>!movil()&&document.body.classList.contains('abierto')?330:0;
+function encuadre(b){const o=map.options,a=o.minZoom,c=o.maxZoom;o.minZoom=-4;o.maxZoom=12;const m=movil(),r=map._getBoundsCenterZoom(b,{paddingTopLeft:[12+izq(),m?70:24],paddingBottomRight:[12,m?$('#pie').offsetHeight+18:24]});o.minZoom=a;o.maxZoom=c;return r}
+let sesion=inicial,donde={n:'mundo'},abierta=null,turno=0,colocando=false;
 // Lo que cada jugador guarda en su navegador
 const CLAVE='nostos-prueba';let mio={ocultas:[],hechas:[],marcadores:[]};
 try{mio={...mio,...JSON.parse(localStorage.getItem(CLAVE)||'{}')}}catch{}
 const guardar=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(mio))}catch{}};
 const ve=c=>!mio.ocultas.includes(c),hecha=m=>mio.hechas.includes(m.id);
-let colocando=false;
 const aLaVista=o=>editando||!o.desde||o.desde<=sesion;
 const abiertas=z=>MISIONES.filter(m=>m.z===z&&aLaVista(m));
-// --- Imágenes por nivel ---
-function difumina(c){const g=c.getContext('2d'),W=c.width,H=c.height,f=.1;g.globalCompositeOperation='destination-in';
- for(const[x,y]of[[W,0],[0,H]]){const q=g.createLinearGradient(0,0,x,y);q.addColorStop(0,'#0000');q.addColorStop(f,'#000');q.addColorStop(1-f,'#000');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,W,H)}
- g.globalCompositeOperation='source-over';return c}
-function cuadricula(c){const g=c.getContext('2d'),W=c.width,a=W*(1-1/2.4)/2,s=W/2.4/20;g.strokeStyle='#0005';g.lineWidth=2;
- for(let i=0;i<=20;i++){const k=a+i*s,z=W-a;g.beginPath();g.moveTo(k,a);g.lineTo(k,z);g.moveTo(a,k);g.lineTo(z,k);g.stroke()}return c}
-const hoja=(foto,c,b,pinta,z)=>foto?L.imageOverlay(foto,b,{zIndex:z,opacity:0}):L.svgOverlay(pinta(),b,{zIndex:z,opacity:0});
-hoja(FOTO_MUNDO,0,caja(0,0,1000,1000),()=>Terreno.pintar(0,0,1000,1000,3000,3000),1).setOpacity(1).addTo(map);
-const vivas=new Map();
-function capa(o){let c=vivas.get(o);if(!c){const m=!!o.z;c=hoja(o.foto,0,caja(...o.foto4),()=>{const k=difumina(Terreno.pintar(...o.foto4,1600,1600));return m?cuadricula(k):k},m?3:2).addTo(map);c.getElement().getBoundingClientRect()}
- vivas.delete(o);vivas.set(o,c);return c}
-const sube=(z,a,b)=>Math.min(1,Math.max(0,(z-a)/(b-a)));
-function opacidades(zoom){for(const[o,c]of vivas)c.setOpacity(o.z&&!aLaVista(o)?0:o.z?sube(zoom,o.fit-1.5,o.fit-.6):sube(zoom,o.fit-1.3,o.fit-.4))}
-function comparte(a,b){const w=Math.min(a.getEast(),b.getEast())-Math.max(a.getWest(),b.getWest()),h=Math.min(a.getNorth(),b.getNorth())-Math.max(a.getSouth(),b.getSouth());
- return w>0&&h>0?w*h:0}
-const area=b=>(b.getEast()-b.getWest())*(b.getNorth()-b.getSouth());
-function mirar(){const v=map.getBounds(),zoom=map.getZoom(),c=map.getCenter(),lejos=o=>c.distanceTo(o.caja.getCenter());
- const cerca=ZONAS.map(z=>({z,s:comparte(v,z.caja)/Math.min(area(v),area(z.caja))})).filter(q=>q.s>.3&&zoom>q.z.fit-1.8).sort((a,b)=>b.s-a.s||lejos(a.z)-lejos(b.z));
- const z=cerca.find(q=>zoom>=q.z.fit-.8)?.z;
- const ms=z?abiertas(z).filter(m=>v.contains(m.caja.getCenter())).sort((a,b)=>lejos(a)-lejos(b)):[];
- cerca.slice(0,2).forEach(q=>capa(q.z));ms.filter(m=>zoom>m.fit-2).slice(0,2).forEach(capa);
- while(vivas.size>5){const[o,q]=vivas.entries().next().value;q.remove();vivas.delete(o)}
- opacidades(zoom);
- const m=ms.find(m=>zoom>=m.fit-1),n=m?{n:'escena',z,m}:z?{n:'zona',z}:{n:'mundo'};
- if(n.n!==donde.n||n.z!==donde.z||n.m!==donde.m){donde=n;textos();marcas()}}
-// --- Marcas y tierras que se iluminan ---
-const pts=ZONAS.map(()=>[]);for(const q of COSTAS){let X=0,Y=0;const p=[];for(let i=0;i<q.length;i+=2){X+=q[i];Y+=q[i+1];p.push(ll(q[i],q[i+1]))}
- const k=q.length/2,i=ZONAS.findIndex(z=>z.caja.contains(ll(X/k,Y/k)));if(i>=0)pts[i].push(p)}
-const marcasG=L.layerGroup().addTo(map);
-// Lugares, rutas y marcadores propios
-const CATS=[['mision','Misiones'],['capital','Capitales'],['pueblo','Pueblos'],['puerto','Puertos'],['tienda','Tiendas'],['ruta','Rutas marítimas'],['mio','Mis marcadores']];
-const UNO={capital:'Capital',pueblo:'Pueblo',puerto:'Puerto',tienda:'Tienda',ruta:'Ruta marítima',mio:'Mi marcador',zona:'Región',mision:'Misión'};
-const crea=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+// --- El dibujo: una sola imagen a la vez, repintada al tamaño exacto de la pantalla para que siempre sea nítida ---
+let hoja=null;
+function pintar(){const foto=donde.z?donde.z.foto:FOTO_MUNDO,v=map.getBounds();let nueva;
+ if(foto){if(hoja&&hoja.foto===foto)return;const z=donde.z,l=z?Math.max(z.w,z.h)*1.3:1000;nueva=L.imageOverlay(foto,z?caja(cx(z)-l/2,cy(z)-l/2,l,l):caja(0,0,1000,1000),{pane:'tilePane'});nueva.foto=foto}
+ else{const q=v.pad(.35),x=q.getWest(),y=-q.getNorth(),an=q.getEast()-x,al=q.getNorth()-q.getSouth(),t=map.getSize();
+  let e=Math.min(devicePixelRatio||1,2)*1.7;e=Math.min(e,Math.sqrt(9e6/(t.x*t.y)));const W=Math.round(t.x*e),H=Math.round(t.y*e);
+  nueva=L.svgOverlay(Terreno.pintar(x,y,an,al,W,H,donde.z?Math.max(donde.z.w*.028,.8):5),q,{pane:'tilePane'})}
+ nueva.addTo(map);if(hoja)hoja.remove();hoja=nueva;document.body.classList.toggle('en-zona',!!donde.z)}
+map.on('moveend',()=>{if(hoja&&!turnoActivo)pintar()});
+let turnoActivo=false;
+// --- Viajes entre vistas ---
+const clave=d=>d.z?'zona-'+d.z.id:'mundo';
+function leer(){const h=location.hash.match(/^#(zona|mision)-(\d+)$/);if(!h)return{n:'mundo'};
+ if(h[1]==='zona'){const z=ZONAS.find(z=>z.id==h[2]);return z?{n:'zona',z}:{n:'mundo'}}
+ const m=MISIONES.find(m=>m.id==h[2]);return m&&aLaVista(m)?{n:'zona',z:m.z,m}:{n:'mundo'}}
+function ir(h){if(location.hash==='#'+h)seguir();else location.hash=h}
+function seguir(){const d=leer();if(!d.m)cerrarFicha();if(clave(d)===clave(donde)&&!turnoActivo){if(d.m)abrirFicha(d.m)}else viajar(d,()=>{if(d.m)abrirFicha(d.m)})}
+function libre(){map.setMaxBounds(null);map.setMinZoom(-4);map.setMaxZoom(12)}
+function limites(zoom){map.setMinZoom(zoom);map.setMaxZoom(zoom+(donde.z?2.6:1.8));map.setMaxBounds(map.getBounds().pad(.22))}
+function llegar(d){donde={n:d.z?'zona':'mundo',z:d.z};textos();return encuadre(d.z?d.z.caja:MUNDO)}
+function viajar(d,fin){const yo=++turno;map._stop();map.closePopup();libre();turnoActivo=true;
+ if(quieto||!hoja){const q=llegar(d);map.setView(q.center,q.zoom,{animate:false});turnoActivo=false;pintar();limites(q.zoom);marcas();return fin&&fin()}
+ const entra=!!d.z,meta=encuadre(d.z?d.z.caja:MUNDO);$('#velo').classList.add('si');
+ map.setView(entra?meta.center:map.getCenter(),map.getZoom()+(entra?.9:-.5),{animate:true});
+ setTimeout(()=>{if(yo!==turno)return;map._stop();const q=llegar(d);map.setView(q.center,q.zoom+(entra?-.22:.22),{animate:false});pintar();marcas();$('#velo').classList.remove('si');
+  setTimeout(()=>{if(yo!==turno)return;map.setView(q.center,q.zoom,{animate:true});
+   setTimeout(()=>{if(yo!==turno)return;map.setView(q.center,q.zoom,{animate:false});turnoActivo=false;pintar();limites(q.zoom);if(fin)fin()},300)},30)},300)}
+function ajustar(){map.invalidateSize({animate:false});const h=hoja;hoja=null;viajar(donde);if(h)h.remove()}
+addEventListener('hashchange',seguir);
+// --- Símbolos: nombre, color, tamaño y dibujo (en un cuadro de 20 x 20) ---
+const TIPOS={
+ capital:['Capital','Capitales','#1f2a2e',24,'M2 18V6h3v2h2V6h2V2h2v4h2v2h2V6h3v12h-6v-4H8v4z'],
+ ciudad:['Ciudad','Ciudades','#1f2a2e',20,'M2 18v-8l4-3 4 3V4h3l2-2 2 2v14h-5v-3h-2v3z'],
+ pueblo:['Pueblo','Pueblos','#36424a',19,'M3 18v-8H1l9-8 9 8h-2v8h-5v-5H8v5z'],
+ puerto:['Puerto','Puertos','#c4161c',19,'M10 1a3 3 0 0 1 1.5 5.6V8H15v2.5h-3.5v5c2-.4 3.7-1.7 4.3-3.5l-1.3.5 1.5-4 3 3-1.200.3C17 16 14 18.5 10 19c-4-.5-7-3-7.800-7.2L1 11.5l3-3 1.5 4-1.3-.5c.6 1.800 2.3 3.100 4.3 3.5v-5H5V8h3.5V6.600A3 3 0 0 1 10 1z'],
+ tienda:['Tienda','Tiendas','#b8790a',19,'M3 7h3a4 4 0 0 1 8 0h3l1 12H2zM8 7h4a2 2 0 0 0-4 0z'],
+ fuerte:['Fuerte','Fuertes','#5b4630',19,'M5 19V9L3 7V2h3v2h2V2h4v2h2V2h3v5l-2 2v10h-3v-4H8v4z'],
+ faro:['Faro','Faros','#9a3412',19,'M7 19l1-10H6V7h2V4l2-3 2 3v3h2v2h-2l1 10zM1 4l4 1v1L1 7zM19 4l-4 1v1l4 1z'],
+ ruinas:['Ruinas','Ruinas','#5f5a50',18,'M2 19v-2h1V7H2V5h5v2H6v10h2V11l3-2v8h2v-6l3 2v4h2v2z'],
+ templo:['Templo','Templos','#31508a',19,'M10 1l9 6v2H1V7zM3 10h2v6H3zM7 10h2v6H7zM11 10h2v6h-2zM15 10h2v6h-2zM1 17h18v2H1z'],
+ peligro:['Peligro','Peligros','#8f1239',19,'M10 1l9.5 17.5H.5zM9 7v6h2V7zM9 14.5v2h2v-2z']};
+const simbolo=(t,k=1)=>{const[, ,c,n,d]=TIPOS[t];return'<svg class="sim" viewBox="-1.5 -1.5 23 23" width="'+n*k+'" height="'+n*k+'" aria-hidden="true"><path d="'+d+'" fill="'+c+'" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/></svg>'};
+const CATS=()=>[['mision','Misiones'],...Object.entries(TIPOS).filter(([t])=>LUGARES.some(l=>l.tipo===t&&aLaVista(l))).map(([t,q])=>[t,q[1]]),['ruta','Rutas marítimas'],['mio','Mis marcadores']];
+const UNO={...Object.fromEntries(Object.entries(TIPOS).map(([t,q])=>[t,q[0]])),ruta:'Ruta marítima',mio:'Mi marcador',zona:'Región',mision:'Misión'};
+const dibujo=t=>TIPOS[t]?simbolo(t,.9):'<i class="p p-'+t+'"></i>';
 const zonaDe=l=>ZONAS.find(z=>z.caja.contains(ll(l.x,l.y)));
-const icono=t=>L.divIcon({className:'lugar',html:'<i class="p p-'+t+'"></i>',iconSize:[30,30]});
-function ficha(l,t){const d=crea('div',undefined,'pop'),z=l.puntos?null:zonaDe(l);d.append(crea('h3',l.nombre),crea('p',UNO[t]+(z?' · '+z.nombre:'')));if(l.nota)d.append(crea('p',l.nota));return d}
-const abre={minWidth:180,autoPanPaddingTopLeft:[innerWidth>760?340:10,64],autoPanPaddingBottomRight:[20,20]};
+const icono=(t,c='')=>L.divIcon({className:'lugar'+c,html:dibujo(t),iconSize:[30,30]});
+function ficha(l,t){const d=crea('div',undefined,'pop'),z=l.puntos?null:zonaDe(l);d.append(crea('h3',l.nombre),crea('p',UNO[t]+(z?' · '+z.nombre:'')));if(l.nota)d.append(crea('p',l.nota));if(z&&!donde.z)d.append(boton('Ir a '+z.nombre,()=>ir('zona-'+z.id)));return d}
+const abre={minWidth:200,maxHeight:380,autoPanPaddingTopLeft:[movil()?10:340,70],autoPanPaddingBottomRight:[14,14]};
 const futuro=o=>editando&&o.desde>sesion?' futuro':'';
 // Redondea las esquinas de una ruta sin mover sus extremos
 function curva(p){for(let k=0;k<2;k++){const q=[p[0]];for(let i=0;i<p.length-1;i++){const[a,b]=p[i],[c,d]=p[i+1];if(i)q.push([a*.75+c*.25,b*.75+d*.25]);if(i<p.length-2)q.push([a*.25+c*.75,b*.25+d*.75])}q.push(p[p.length-1]);p=q}return p}
-let montados=[];
-function montar(){montados.forEach(m=>m.remove());montados=[];
- for(const l of LUGARES){l.mk=L.marker(ll(l.x,l.y),{icon:L.divIcon({className:'lugar'+futuro(l),html:'<i class="p p-'+l.tipo+'"></i>',iconSize:[30,30]}),title:l.nombre,draggable:editando});
-  if(editando)editable(l.mk,l,l.tipo);else l.mk.bindPopup(()=>ficha(l,l.tipo),abre);montados.push(l.mk)}
- for(const q of RUTAS){const p=curva(q.puntos).map(([x,y])=>ll(x,y));q.mk=L.layerGroup([L.polyline(p,{color:'#fff',weight:1.8,opacity:futuro(q)?.35:.75,dashArray:'2 7',lineCap:'round',interactive:false,smoothFactor:.5}),
-   L.polyline(p,{weight:16,opacity:0,interactive:!colocando}).bindPopup(()=>editando?formulario(q,'ruta'):ficha(q,'ruta'),abre)]);montados.push(q.mk)}
- verLugares()}
 const propios=new Map();
 function pinMio(o){const mk=L.marker(ll(o.x,o.y),{icon:icono('mio'),title:o.nombre}).bindPopup(()=>{const d=crea('div',undefined,'pop'),e=crea('label','Nombre'),i=crea('input'),b=crea('button','Borrar marcador');
   i.id='nombre-mio';e.htmlFor=i.id;i.maxLength=60;i.value=o.nombre;i.oninput=()=>{o.nombre=i.value.trim()||'Sin nombre';guardar();panel()};
   b.onclick=()=>{mio.marcadores=mio.marcadores.filter(q=>q!==o);guardar();mk.remove();propios.delete(o);panel()};d.append(e,i,b);return d},abre);propios.set(o,mk);return mk}
 mio.marcadores.forEach(pinMio);
-function pon(mk,si){if(si!==map.hasLayer(mk))si?mk.addTo(map):mk.remove()}
-function verLugares(){if(fitM===undefined)return;const z=map.getZoom(),libre=donde.n!=='escena';
- for(const l of LUGARES)pon(l.mk,libre&&ve(l.tipo)&&aLaVista(l)&&(editando||l.tipo==='capital'||l.tipo==='tienda'||z>fitM+.9));
- for(const q of RUTAS)pon(q.mk,libre&&ve('ruta')&&aLaVista(q));
- for(const mk of propios.values())pon(mk,libre&&ve('mio'))}
+let montados=[];
+function montar(){montados.forEach(m=>m.remove());montados=[];
+ for(const l of LUGARES){l.mk=L.marker(ll(l.x,l.y),{icon:icono(l.tipo,futuro(l)),title:l.nombre,draggable:editando,zIndexOffset:l.tipo==='capital'?200:0});
+  if(editando)editable(l.mk,l,l.tipo);else l.mk.bindPopup(()=>ficha(l,l.tipo),abre);montados.push(l.mk)}
+ for(const q of RUTAS){const p=curva(q.puntos).map(([x,y])=>ll(x,y));q.mk=L.layerGroup([L.polyline(p,{color:'#fff',weight:1.8,opacity:futuro(q)?.35:.75,dashArray:'2 7',lineCap:'round',interactive:false,smoothFactor:.5}),
+   L.polyline(p,{weight:16,opacity:0,interactive:!colocando}).bindPopup(()=>editando?formulario(q,'ruta'):ficha(q,'ruta'),abre)]);montados.push(q.mk)}
+ verLugares()}
+function pon(mk,si){if(mk&&si!==map.hasLayer(mk))si?mk.addTo(map):mk.remove()}
+// Los símbolos se ven siempre, en el mundo y en cada región, haya o no misiones.
+function verLugares(){for(const l of LUGARES)pon(l.mk,ve(l.tipo)&&aLaVista(l));for(const q of RUTAS)pon(q.mk,ve('ruta')&&aLaVista(q));for(const mk of propios.values())pon(mk,ve('mio'))}
+// --- Regiones y misiones ---
+const pts=ZONAS.map(()=>[]);for(const q of COSTAS){let X=0,Y=0;const p=[];for(let i=0;i<q.length;i+=2){X+=q[i];Y+=q[i+1];p.push(ll(q[i],q[i+1]))}
+ const k=q.length/2,i=ZONAS.findIndex(z=>z.caja.contains(ll(X/k,Y/k)));if(i>=0)pts[i].push(p)}
+const marcasG=L.layerGroup().addTo(map);
 function marcas(){marcasG.clearLayers();
- if(donde.n==='mundo')ZONAS.forEach((z,i)=>{const n=ve('mision')&&!editando?abiertas(z).filter(m=>!hecha(m)).length:0,fue=()=>{if(!colocando)ir('zona-'+z.id)},M=Math.max(56,z.w),N=Math.max(50,z.h);
-  const t=L.polygon(pts[i],{className:'tierra',interactive:false,color:'#fff',weight:1.5,opacity:n?.75:0,fillColor:'#fff',fillOpacity:n?.18:0,fillRule:'evenodd'}).addTo(marcasG);
-  L.rectangle(caja(cx(z)-M/2,cy(z)-N/2,M,N),{stroke:false,fillOpacity:0}).bindTooltip(z.nombre,{sticky:true,direction:'top',className:'lbl'}).on('click',fue)
-   .on('mouseover',()=>t.setStyle({opacity:1,fillOpacity:.45})).on('mouseout',()=>t.setStyle({opacity:n?.75:0,fillOpacity:n?.18:0})).addTo(marcasG);
-  if(n)L.marker(ll(cx(z),cy(z)),{icon:L.divIcon({className:'num',html:'<b>'+n+'</b>',iconSize:[44,44]}),title:z.nombre+': misiones disponibles, '+n}).on('click',fue).addTo(marcasG)});
- if((donde.n==='zona'||editando&&donde.n==='mundo')&&ve('mision'))for(const m of donde.z?abiertas(donde.z):MISIONES){const cerca=!!donde.z,izq=cerca&&m.x>cx(donde.z),t=crea('span',m.nombre);
-  const mk=m.mk=L.marker(ll(m.x,m.y),{icon:L.divIcon({className:'pin'+(hecha(m)?' hecha':'')+futuro(m),html:'<i></i>',iconSize:[44,44]}),title:m.nombre,draggable:editando}).bindTooltip(t,{permanent:cerca,direction:izq?'left':'right',offset:[izq?-10:10,0],className:'lbl'});
+ if(!donde.z)ZONAS.forEach((z,i)=>{const n=ve('mision')&&!editando?abiertas(z).filter(m=>!hecha(m)).length:0,fue=()=>{if(!colocando)ir('zona-'+z.id)},M=Math.max(56,z.w),N=Math.max(50,z.h);
+  const t=L.polygon(pts[i],{className:'tierra',interactive:false,color:'#fff',weight:1.5,opacity:0,fillColor:'#fff',fillOpacity:0,fillRule:'evenodd'}).addTo(marcasG);
+  L.rectangle(caja(cx(z)-M/2,cy(z)-N/2,M,N),{stroke:false,fillOpacity:0}).bindTooltip(crea('span',z.nombre),{sticky:true,direction:'top',className:'lbl'}).on('click',fue)
+   .on('mouseover',()=>t.setStyle({opacity:1,fillOpacity:.4})).on('mouseout',()=>t.setStyle({opacity:0,fillOpacity:0})).addTo(marcasG);
+  if(n)L.marker(ll(cx(z),cy(z)-N/2),{icon:L.divIcon({className:'num',html:'<b>'+n+'</b>',iconSize:[44,44]}),zIndexOffset:900,title:z.nombre+': misiones disponibles, '+n}).on('click',fue).addTo(marcasG)});
+ if((donde.z||editando)&&ve('mision'))for(const m of donde.z?abiertas(donde.z):MISIONES){const cerca=!!donde.z,der=cerca&&m.x>cx(donde.z);
+  const mk=m.mk=L.marker(ll(m.x,m.y),{icon:L.divIcon({className:'pin'+(hecha(m)?' hecha':'')+futuro(m),html:'<i></i>',iconSize:[44,44]}),title:m.nombre,draggable:editando,zIndexOffset:800}).bindTooltip(crea('span',m.nombre),{permanent:cerca,direction:der?'left':'right',offset:[der?-10:10,0],className:'lbl'});
   if(editando)editable(mk,m,'mision');else mk.on('click',()=>{if(!colocando)ir('mision-'+m.id)});mk.addTo(marcasG)}
  verLugares()}
+// --- Ficha de misión ---
+const NIVEL=['Sin definir','Fácil','Media','Difícil','Mortal'];
+function figura(src,t,n){const f=crea('figure');if(src){const a=crea('a'),i=crea('img');a.href=i.src=src;a.target='_blank';a.rel='noopener';a.title='Ver más grande';i.alt=t+' de '+n;i.loading='lazy';a.append(i);f.append(a)}else f.append(crea('div','Imagen pendiente','hueco'));f.append(crea('figcaption',t));return f}
+function abrirFicha(m){abierta=m;map.closePopup();const f=$('#ficha'),c=$('#contenido'),n=+m.dificultad||0;$('#cerrar span').textContent='Volver a '+m.z.nombre;
+ const dl=crea('dl'),d1=crea('div'),d2=crea('div'),dd=crea('dd'),pu=crea('span',undefined,'puntos');for(let i=1;i<=4;i++)pu.append(crea('i',undefined,i<=n?'si':''));pu.setAttribute('aria-hidden','true');dd.append(NIVEL[n],pu);
+ d1.append(crea('dt','Dificultad'),dd);d2.append(crea('dt','Recompensa'),crea('dd',m.recompensa||'Sin definir'));dl.append(d1,d2);
+ const g=crea('div',undefined,'imagenes');g.append(figura(m.arte,'Arte',m.nombre),figura(m.mapa,'Mapa',m.nombre));
+ const b=boton('',()=>{mio.hechas=hecha(m)?mio.hechas.filter(i=>i!==m.id):[...mio.hechas,m.id];guardar();rotula();marcas();panel()}),rotula=()=>{b.textContent=hecha(m)?'Quitar de completadas':'Marcar como completada'};rotula();
+ c.replaceChildren(crea('h1',m.nombre),dl,crea('p',m.nota||'Todavía no hay resumen para esta misión.','resumen'),g,b);if(!f.open)f.showModal();f.scrollTop=0;$('#cerrar').focus()}
+function cerrarFicha(){abierta=null;const f=$('#ficha');if(f.open)f.close()}
+const salir=()=>{const m=abierta;cerrarFicha();if(m)ir('zona-'+m.z.id)};
+$('#cerrar').onclick=salir;$('#ficha').addEventListener('cancel',e=>{e.preventDefault();salir()});$('#ficha').onclick=e=>{if(e.target===$('#ficha'))salir()};
 // --- Textos ---
-function boton(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;return b}
-function textos(){const{n,z,m}=donde,ruta=$('#ruta'),l=$('#lista');ruta.replaceChildren();l.replaceChildren();
- [['Mundo','mundo'],z&&[z.nombre,'zona-'+z.id],m&&[m.nombre,'mision-'+m.id]].filter(Boolean).forEach(([t,h],i,a)=>{if(i)ruta.append('›');const b=boton(t,()=>ir(h));if(i===a.length-1)b.setAttribute('aria-current','page');ruta.append(b)});
- let t,p;if(n==='mundo'){t='Acércate a una región';p='Toca una tierra iluminada o usa el zoom.';l.append(...ZONAS.filter(z=>abiertas(z).length).map(z=>boton(z.nombre,()=>ir('zona-'+z.id))))}
- else if(n==='zona'){const q=abiertas(z);t=z.nombre;p=q.length?'Acércate a una misión para ver su mapa.':'No hay misiones disponibles aquí por ahora.';l.append(...q.map(m=>boton(m.nombre,()=>ir('mision-'+m.id))))}
- else{t=m.nombre;p=m.nota||'Aquí irá el mapa donde se juega. Aléjate para volver.';
-  l.append(boton(hecha(m)?'Quitar de completadas':'Marcar como completada',()=>{mio.hechas=hecha(m)?mio.hechas.filter(i=>i!==m.id):[...mio.hechas,m.id];guardar();textos();panel()}))}
- $('#pie h1').textContent=t;$('#pie p').textContent=p;
- $('#ses output').textContent='Sesión '+sesion;$('#menos').disabled=sesion<=1;$('#mas').disabled=sesion>=SESION_MAX}
-// --- Viajes ---
-const clave=d=>d.n==='mundo'?'mundo':d.n==='zona'?'zona-'+d.z.id:'mision-'+d.m.id;
-function leer(){const h=location.hash.match(/^#(zona|mision)-(\d+)$/);if(!h)return{n:'mundo'};
- if(h[1]==='zona'){const z=ZONAS.find(z=>z.id==h[2]);return z?{n:'zona',z}:{n:'mundo'}}
- const m=MISIONES.find(m=>m.id==h[2]);return m&&aLaVista(m)?{n:'escena',m,z:m.z}:{n:'mundo'}}
-function ir(h){if(location.hash==='#'+h)viajar(leer());else location.hash=h}
-function viajar(d,directo){map._stop();map.setMaxZoom(12);const q=encuadre(d.n==='mundo'?MUNDO:(d.m||d.z).caja);
- if(d.z)capa(d.z);if(d.m)capa(d.m);opacidades(map.getZoom());
- if(directo||quieto)return map.setView(q.center,q.zoom,{animate:false});
- if((d.n==='escena')!==(donde.n==='escena')){const n=$('#nubes');n.classList.remove('va');n.offsetWidth;n.classList.add('va')}
- volando=true;map.flyTo(q.center,q.zoom,{duration:1.5,easeLinearity:.2})}
-map.on('zoom move',()=>{if(fitM!==undefined)mirar()});
-map.on('zoomanim',e=>opacidades(e.zoom));
-map.on('moveend',()=>{if(fitM===undefined)return;volando=false;mirar();verLugares();
- map.setMaxZoom(donde.m?donde.m.fit+1.5:donde.z?donde.z.fit+4:fitM+5);
- if('#'+clave(donde)!==(location.hash||'#mundo'))location.replace('#'+clave(donde))});
-addEventListener('hashchange',()=>{const d=leer();if(clave(d)!==clave(donde)||volando)viajar(d)});
-addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.matches('input'))return;if(colocando)return colocar(false);if(donde.n!=='mundo')ir(donde.n==='escena'?'zona-'+donde.z.id:'mundo')});
-const cambiar=d=>{sesion=Math.min(SESION_MAX,Math.max(1,sesion+d));if(donde.m&&!aLaVista(donde.m))ir('zona-'+donde.z.id);textos();montar();marcas();mirar();panel();hallar()};
+function textos(){const z=donde.z,l=$('#lista');l.replaceChildren();$('#volver').hidden=!z;let t,p;
+ if(!z){t='Elige una región';p='El número indica cuántas misiones hay.';l.append(...ZONAS.filter(z=>abiertas(z).length).map(z=>boton(z.nombre,()=>ir('zona-'+z.id))))}
+ else{const q=abiertas(z);t=z.nombre;p=q.length?'Toca una misión para ver su ficha.':'No hay misiones disponibles aquí por ahora.';l.append(...q.map(m=>boton(m.nombre,()=>ir('mision-'+m.id))))}
+ $('#pie h1').textContent=t;$('#pie p').textContent=p;$('#ses output').textContent='Sesión '+sesion;$('#menos').disabled=sesion<=1;$('#mas').disabled=sesion>=SESION_MAX}
+$('#volver').onclick=()=>ir('mundo');
+addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.matches('input,textarea,select')||$('#ficha').open)return;if(colocando)return colocar(false);if(donde.z)ir('mundo')});
+const cambiar=d=>{sesion=Math.min(SESION_MAX,Math.max(1,sesion+d));textos();montar();marcas();panel();hallar()};
 $('#menos').onclick=()=>cambiar(-1);$('#mas').onclick=()=>cambiar(1);
 // --- Panel lateral ---
-function panel(){const n={mision:MISIONES.filter(aLaVista).length,ruta:RUTAS.filter(aLaVista).length,mio:mio.marcadores.length};
+function panel(){const v=MISIONES.filter(aLaVista),n={mision:v.length,ruta:RUTAS.filter(aLaVista).length,mio:mio.marcadores.length};
  for(const l of LUGARES)if(aLaVista(l))n[l.tipo]=(n[l.tipo]||0)+1;
- CATS.forEach(([c])=>{const b=$('#cat-'+c);b.setAttribute('aria-pressed',ve(c));b.lastChild.textContent=n[c]||0});
- const v=MISIONES.filter(aLaVista),h=v.filter(hecha).length,b=crea('div',undefined,'barra'),i=crea('i');i.style.width=(v.length?h/v.length*100:0)+'%';b.append(i);
+ $('#cats').replaceChildren(...CATS().map(([c,t])=>{const b=crea('button',undefined,'cat'),i=crea('i',undefined,'ico');b.id='cat-'+c;i.innerHTML=dibujo(c);b.append(i,crea('span',t),crea('em',n[c]||0));b.setAttribute('aria-pressed',ve(c));
+  b.onclick=()=>{filtrar(ve(c)?[...mio.ocultas,c]:mio.ocultas.filter(x=>x!==c));$('#cat-'+c).focus()};return b}));
+ const h=v.filter(hecha).length,b=crea('div',undefined,'barra'),i=crea('i');i.style.width=(v.length?h/v.length*100:0)+'%';b.append(i);
  $('#avance').replaceChildren(crea('div',h+' de '+v.length+' disponibles'),b);
  $('#mios').replaceChildren(...(mio.marcadores.length?mio.marcadores.map(o=>fila(o,'mio')):[crea('p','Todavía no tienes ninguno.')]))}
 function filtrar(o){mio.ocultas=o;guardar();marcas();panel()}
-$('#cats').append(...CATS.map(([c,t])=>{const b=crea('button',undefined,'cat'),i=crea('i',undefined,'ico');b.id='cat-'+c;i.append(crea('b',undefined,'p p-'+c));b.append(i,crea('span',t),crea('em'));
- b.onclick=()=>filtrar(ve(c)?[...mio.ocultas,c]:mio.ocultas.filter(x=>x!==c));return b}));
-$('#todo').onclick=()=>filtrar([]);$('#nada').onclick=()=>filtrar(CATS.map(c=>c[0]));
-function fila(o,t){const b=crea('button'),i=crea('i',undefined,'ico');if(t!=='zona')i.append(crea('b',undefined,'p p-'+t));b.append(i,crea('span',o.nombre));if(t!=='mio')b.append(crea('small',UNO[t]));b.onclick=()=>visitar(o,t);return b}
-function visitar(o,t){if(innerWidth<=760)abrir(false);if(t==='zona')return ir('zona-'+o.id);if(t==='mision')return ir('mision-'+o.id);
- if(!ve(t))filtrar(mio.ocultas.filter(x=>x!==t));const z=zonaDe(o),mk=t==='mio'?propios.get(o):o.mk;map._stop();map.closePopup();map.setMaxZoom(12);
- const zoom=z?Math.max(z.fit+.3,fitM+1.2):fitM+2,c=map.unproject(map.project(ll(o.x,o.y),zoom).subtract([izq()/2,40]),zoom);if(z)capa(z);
- const fin=()=>{verLugares();if(map.hasLayer(mk))mk.openPopup()};
- if(quieto){map.setView(c,zoom,{animate:false});return fin()}volando=true;map.once('moveend',()=>setTimeout(fin,30));map.flyTo(c,zoom,{duration:1.4,easeLinearity:.2})}
+$('#todo').onclick=()=>filtrar([]);$('#nada').onclick=()=>filtrar(['mision','ruta','mio',...Object.keys(TIPOS)]);
+function fila(o,t){const b=crea('button'),i=crea('i',undefined,'ico');if(t!=='zona')i.innerHTML=dibujo(t);b.append(i,crea('span',o.nombre));if(t!=='mio')b.append(crea('small',UNO[t]));b.onclick=()=>visitar(o,t);return b}
+function visitar(o,t){if(movil())abrir(false);if(t==='zona')return ir('zona-'+o.id);if(t==='mision')return ir('mision-'+o.id);
+ muestra(t);const z=zonaDe(o),mk=()=>t==='mio'?propios.get(o):o.mk,fin=()=>{const m=mk();if(m&&map.hasLayer(m))m.openPopup()};
+ if(donde.z===z)return fin();history.pushState(null,'',z?'#zona-'+z.id:'#mundo');viajar(z?{n:'zona',z}:{n:'mundo'},fin)}
 const llano=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function hallar(){const q=llano($('#buscar').value.trim()),h=$('#hallados');if(!q)return h.replaceChildren();
  // Las misiones solo se encuentran estando dentro de su región, para no adelantar nada (el DM las encuentra siempre).
@@ -156,18 +156,18 @@ function hallar(){const q=llano($('#buscar').value.trim()),h=$('#hallados');if(!
  h.replaceChildren(...(t.length?t.slice(0,8).map(a=>fila(...a)):[crea('p','No hay lugares con ese nombre.')]));if(t.length>8)h.append(crea('p','Y '+(t.length-8)+' más. Escribe algo más preciso.'))}
 $('#buscar').oninput=hallar;
 function abrir(si){document.body.classList.toggle('abierto',si);$('#menu').setAttribute('aria-expanded',si)}
-$('#menu').onclick=()=>{abrir(!document.body.classList.contains('abierto'));medir();if(donde.n==='mundo'&&innerWidth>760)viajar(donde)};
-map.on('click',e=>{if(!colocando){if(innerWidth<=760)abrir(false);return}const x=+e.latlng.lng.toFixed(2),y=+(-e.latlng.lat).toFixed(2),t=colocando;
+$('#menu').onclick=()=>{abrir(!document.body.classList.contains('abierto'));if(!movil())ajustar()};
+map.on('click',e=>{if(!colocando){if(movil())abrir(false);return}const x=+e.latlng.lng.toFixed(2),y=+(-e.latlng.lat).toFixed(2),t=colocando;
  if(t==='ruta')return punto(x,y);colocar(false);
  if(t==='mio'){const o={nombre:'Mi marcador '+(mio.marcadores.length+1),x,y};mio.marcadores.push(o);guardar();const mk=pinMio(o);muestra('mio');panel();mk.addTo(map).openPopup();return}
- muestra(t);let o;if(t==='mision'){o={id:Math.max(0,...MISIONES.map(m=>m.id))+1,nombre:'Misión nueva',desde:inicial,x,y};ubicar(o);MISIONES.push(o);medir()}
- else{o={id:nuevoId(),tipo:t,nombre:UNO[t]+(t==='tienda'||t==='capital'?' nueva':' nuevo'),x,y};LUGARES.push(o)}
+ muestra(t);let o;if(t==='mision'){o={id:Math.max(0,...MISIONES.map(m=>m.id))+1,nombre:'Misión nueva',desde:inicial,x,y};ubicar(o);MISIONES.push(o)}
+ else{o={id:nuevoId(),tipo:t,nombre:UNO[t]+(['tienda','capital','ciudad'].includes(t)?' nueva':' nuevo'),x,y};LUGARES.push(o)}
  cambio();rehacer();if(!map.hasLayer(o.mk))o.mk.addTo(map);o.mk.openPopup()});
 const nuevoId=()=>'n'+Date.now().toString(36);
 function muestra(t){if(!ve(t))filtrar(mio.ocultas.filter(x=>x!==t))}
 function colocar(t){colocando=t;document.body.classList.toggle('colocar',!!t);$('#aviso').hidden=!t;$('#terminar').hidden=t!=='ruta';
  $('#aviso span').textContent=t==='ruta'?'Toca el mapa punto por punto. Puedes tocar puertos.':'Toca el mapa para colocar: '+(UNO[t]||'').toLowerCase()+'.';
- if(!t){trazo=null;linea.setLatLngs([])}if(t){map.closePopup();if(innerWidth<=760)abrir(false)}montar()}
+ if(!t){trazo=null;linea.setLatLngs([])}if(t){map.closePopup();if(movil())abrir(false)}montar()}
 // --- Modo editor ---
 let trazo=null,rehace=null,previo=JSON.stringify(estado()),ultima=null;const historia=[],linea=L.polyline([],{color:'#e3a82b',weight:3,interactive:false}).addTo(map);
 function punto(x,y){(trazo??=[]).push([x,y]);linea.setLatLngs(trazo.map(p=>ll(...p)))}
@@ -175,36 +175,37 @@ function terminar(){if(!trazo||trazo.length<2)return colocar(false);let q=rehace
 function cambio(clave){const a=JSON.stringify(estado());if(a===previo)return;if(!clave||clave!==ultima)historia.push(previo);ultima=clave||null;previo=a;
  try{localStorage.setItem(BORRADOR,JSON.stringify({base:publicado,datos:estado()}))}catch{}panel();textos();editor()}
 function rehacer(){montar();marcas();panel();textos();editor()}
-function volver(json){map.closePopup();for(const[o,c]of vivas)if(!ZONAS.includes(o)){c.remove();vivas.delete(o)}aplicar(JSON.parse(json));sesion=Math.max(1,inicial);medir();previo=json;ultima=null;
+function volver(json){map.closePopup();aplicar(JSON.parse(json));sesion=Math.max(1,inicial);previo=json;ultima=null;
  try{if(json===publicado)localStorage.removeItem(BORRADOR);else localStorage.setItem(BORRADOR,JSON.stringify({base:publicado,datos:estado()}))}catch{}
- donde={n:'mundo'};montar();mirar();nombresZonas();rehacer()}
+ cerrarFicha();nombresZonas();rehacer()}
 function editable(mk,o,t){mk.bindPopup(()=>formulario(o,t),abre).on('click',()=>{if(colocando==='ruta'){map.closePopup();punto(o.x,o.y)}else if(colocando)map.closePopup()})
- .on('dragend',()=>{const p=mk.getLatLng();o.x=+p.lng.toFixed(2);o.y=+(-p.lat).toFixed(2);if(t==='mision'){const c=vivas.get(o);if(c){c.remove();vivas.delete(o)}ubicar(o);medir()}cambio();setTimeout(rehacer,0)})}
+ .on('dragend',()=>{const p=mk.getLatLng();o.x=+p.lng.toFixed(2);o.y=+(-p.lat).toFixed(2);if(t==='mision')ubicar(o);cambio();setTimeout(rehacer,0)})}
 function campo(t,e,id){const d=crea('div',undefined,'campo'),l=crea('label',t);e.id=id;l.htmlFor=id;d.append(l,e);return d}
 function formulario(o,t){const d=crea('div',undefined,'pop');d.onkeydown=e=>e.stopPropagation();
  const n=crea('input');n.value=o.nombre;n.maxLength=80;n.oninput=()=>{o.nombre=n.value.trim()||'Sin nombre';cambio('n'+t+o.id)};d.append(campo('Nombre',n,'ed-nombre'));
- if(!['mision','ruta'].includes(t)){const q=crea('select');for(const c of['capital','pueblo','puerto','tienda']){const p=crea('option',UNO[c]);p.value=c;q.append(p)}q.value=o.tipo;q.onchange=()=>{o.tipo=q.value;muestra(o.tipo);cambio();rehacer();o.mk.addTo(map).openPopup()};d.append(campo('Tipo',q,'ed-tipo'))}
+ if(!['mision','ruta'].includes(t)){const q=crea('select');for(const c of Object.keys(TIPOS)){const p=crea('option',UNO[c]);p.value=c;q.append(p)}q.value=o.tipo;q.onchange=()=>{o.tipo=q.value;muestra(o.tipo);cambio();rehacer();o.mk.addTo(map).openPopup()};d.append(campo('Tipo',q,'ed-tipo'))}
  const s=crea('input');s.type='number';s.min=1;s.max=SESION_MAX;s.value=o.desde||1;s.oninput=()=>{const v=Math.min(SESION_MAX,Math.max(1,parseInt(s.value)||1));if(v>1||t==='mision')o.desde=v;else delete o.desde;cambio('s'+t+o.id)};d.append(campo('Aparece desde la sesión',s,'ed-sesion'));
- const a=crea('textarea');a.rows=2;a.maxLength=600;a.value=o.nota||'';a.oninput=()=>{o.nota=a.value.trim()||undefined;cambio('a'+t+o.id)};d.append(campo('Descripción',a,'ed-nota'));
- const f=crea('div',undefined,'dos'),b=boton('Borrar',()=>{const g=t==='mision'?MISIONES:t==='ruta'?RUTAS:LUGARES;g.splice(g.indexOf(o),1);const c=vivas.get(o);if(c){c.remove();vivas.delete(o)}map.closePopup();cambio();rehacer()});
- if(t==='mision')f.append(boton('Ver escena',()=>{map.closePopup();ir('mision-'+o.id)}));if(t==='ruta')f.append(boton('Redibujar',()=>{rehace=o;colocar('ruta')}));f.append(b);d.append(f);return d}
+ const a=crea('textarea');a.rows=2;a.maxLength=1500;a.value=o.nota||'';a.oninput=()=>{o.nota=a.value.trim()||undefined;cambio('a'+t+o.id)};d.append(campo(t==='mision'?'Resumen':'Descripción',a,'ed-nota'));
+ if(t==='mision'){const k=crea('select');NIVEL.forEach((q,i)=>{const p=crea('option',q);p.value=i;k.append(p)});k.value=o.dificultad||0;k.onchange=()=>{o.dificultad=+k.value||undefined;cambio()};d.append(campo('Dificultad',k,'ed-dificultad'));
+  for(const[c,q,h]of[['recompensa','Recompensa',''],['arte','Imagen de arte','imagenes/arte-1.jpg'],['mapa','Imagen del mapa','imagenes/mapa-1.jpg']]){const i=crea('input');i.value=o[c]||'';i.placeholder=h;i.maxLength=200;i.oninput=()=>{o[c]=i.value.trim()||undefined;cambio(c+o.id)};d.append(campo(q,i,'ed-'+c))}}
+ const f=crea('div',undefined,'dos'),b=boton('Borrar',()=>{const g=t==='mision'?MISIONES:t==='ruta'?RUTAS:LUGARES;g.splice(g.indexOf(o),1);map.closePopup();cambio();rehacer()});
+ if(t==='mision')f.append(boton('Ver ficha',()=>{map.closePopup();ir('mision-'+o.id)}));if(t==='ruta')f.append(boton('Redibujar',()=>{rehace=o;colocar('ruta')}));f.append(b);d.append(f);return d}
 function archivo(){const e=estado(),j=a=>'[\n '+a.map(o=>JSON.stringify(o)).join(',\n ')+'\n]';
  return'// Datos del mapa de Nostos. Este archivo lo genera el modo editor (dirección de la página + ?dm).\n// Posiciones en un lienzo de 1000 x 1000. "desde" = sesión a partir de la que aparece.\nconst FOTO_MUNDO='+JSON.stringify(FOTO_MUNDO)+';\nconst SESION_INICIAL='+inicial+';\nconst ZONAS='+j(e.zonas)+';\nconst MISIONES='+j(e.misiones)+';\nconst LUGARES='+j(e.lugares)+';\nconst RUTAS='+j(e.rutas)+';\n'}
 function editor(){const hay=previo!==publicado;$('#dm').hidden=!esDM;$('#editar').textContent=editando?'Ver como jugador':'Editar el mapa';$('#editar').setAttribute('aria-pressed',editando);$('#herramientas').hidden=!editando;$('#ses').hidden=editando;
  $('#deshacer').disabled=!historia.length;$('#descartar').disabled=$('#copiar').disabled=$('#bajar').disabled=!hay;$('#estado').textContent=aviso||(hay?'Tienes cambios sin publicar, guardados en este navegador.':'No hay cambios pendientes.');$('#sesion-jugadores').value=inicial;document.body.classList.toggle('editando',editando)}
 function nombresZonas(){$('#regiones').replaceChildren(...ZONAS.map(z=>{const i=crea('input');i.value=z.nombre;i.maxLength=60;i.oninput=()=>{z.nombre=i.value.trim()||'Zona '+z.id;cambio('z'+z.id)};return campo('Región '+z.id,i,'region-'+z.id)}))}
-$('#editar').onclick=()=>{editando=!editando;if(colocando)colocar(false);map.closePopup();if(!editando)sesion=inicial;if(donde.m&&!aLaVista(donde.m))ir('zona-'+donde.z.id);mirar();rehacer();hallar()};
+$('#editar').onclick=()=>{editando=!editando;if(colocando)colocar(false);map.closePopup();if(!editando)sesion=inicial;rehacer();hallar()};
+$('#anadir').append(...['mision',...Object.keys(TIPOS),'ruta'].map(t=>{const b=crea('button');b.dataset.pon=t;b.innerHTML='<i class="ico">'+dibujo(t)+'</i>';b.append(t==='ruta'?'Ruta':UNO[t]);return b}));
 for(const b of document.querySelectorAll('[data-pon]'))b.onclick=()=>{rehace=null;colocar(b.dataset.pon)};
 $('#terminar').onclick=terminar;$('#deshacer').onclick=()=>{if(historia.length)volver(historia.pop())};
 $('#descartar').onclick=()=>{historia.push(previo);aviso='';volver(publicado)};
-$('#vaciar').onclick=()=>{map.closePopup();for(const m of MISIONES){const c=vivas.get(m);if(c){c.remove();vivas.delete(m)}}MISIONES.length=LUGARES.length=RUTAS.length=0;cambio();if(donde.m)ir('mundo');rehacer()};
+$('#vaciar').onclick=()=>{map.closePopup();MISIONES.length=LUGARES.length=RUTAS.length=0;cambio();rehacer()};
 $('#sesion-jugadores').oninput=e=>{inicial=Math.min(SESION_MAX,Math.max(1,parseInt(e.target.value)||1));sesion=inicial;const v=e.target.value;cambio('ses');montar();marcas();e.target.value=v};
 $('#copiar').onclick=async()=>{const t=archivo(),a=$('#texto');a.value=t;try{await navigator.clipboard.writeText(t);$('#estado').textContent='Copiado. Pégaselo a Claude en el chat para publicarlo.'}catch{a.hidden=false;a.focus();a.select();$('#estado').textContent='Copia el texto del recuadro y pégaselo a Claude en el chat.'}};
 $('#bajar').onclick=()=>{const u=URL.createObjectURL(new Blob([archivo()],{type:'text/javascript'})),a=crea('a');a.href=u;a.download='datos.js';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 $('#nuevo').onclick=()=>colocar('mio');$('#cancelar').onclick=()=>{rehace=null;colocar(false)};
-nombresZonas();editor();montar();
-abrir(innerWidth>760);panel();textos();const inicio=leer();map.setView(ll(500,500),-1,{animate:false});
-function ajustar(d){map.invalidateSize({animate:false});map.setMinZoom(-4);medir();viajar(d,true);map.setMinZoom(fitM-.2);map.setMaxBounds(MUNDO.pad(1.2))}
-ajustar(inicio);marcas();
-let tam=innerWidth+'x'+innerHeight;addEventListener('resize',()=>{const t=innerWidth+'x'+innerHeight;if(t!==tam){tam=t;ajustar(donde)}});
+nombresZonas();editor();abrir(!movil());panel();textos();map.setView(ll(500,500),-1,{animate:false});montar();
+{const d=leer();viajar(d,()=>{if(d.m)abrirFicha(d.m)})}
+let tam=innerWidth+'x'+innerHeight;addEventListener('resize',()=>{const t=innerWidth+'x'+innerHeight;if(t!==tam){tam=t;ajustar()}});
 }

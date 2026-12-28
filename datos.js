@@ -14,20 +14,20 @@ const ZONAS=[
  {"id":9,"nombre":"Zona 9","x":657,"y":820,"w":17,"h":18}
 ];
 const MISIONES=[
- {"id":1,"nombre":"Misión de prueba 1","desde":1,"x":712.08,"y":472.99},
- {"id":2,"nombre":"Misión de prueba 2","desde":1,"x":782.74,"y":531.78},
- {"id":3,"nombre":"Misión de prueba 3","desde":1,"x":227.13,"y":594.07},
- {"id":4,"nombre":"Misión de prueba 4","desde":2,"x":625.5,"y":291.7},
- {"id":5,"nombre":"Misión de prueba 5","desde":2,"x":209.36,"y":616.3},
- {"id":6,"nombre":"Misión de prueba 6","desde":3,"x":439.5,"y":741.6},
- {"id":7,"nombre":"Misión de prueba 7","desde":4,"x":339.28,"y":427.4},
- {"id":8,"nombre":"Misión de prueba 8","desde":4,"x":379.11,"y":449.55},
- {"id":9,"nombre":"Misión de prueba 9","desde":5,"x":749.07,"y":459.59},
- {"id":10,"nombre":"Misión de prueba 10","desde":6,"x":353,"y":275},
- {"id":11,"nombre":"Misión de prueba 11","desde":7,"x":594.12,"y":663.7},
- {"id":12,"nombre":"Misión de prueba 12","desde":8,"x":606.53,"y":654.73},
- {"id":13,"nombre":"Misión de prueba 13","desde":9,"x":538.29,"y":401.45},
- {"id":14,"nombre":"Misión de prueba 14","desde":10,"x":665.62,"y":829.51}
+ {"id":1,"nombre":"Misión de prueba 1","desde":1,"x":712.08,"y":472.99,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":1,"recompensa":"50 monedas de oro (de prueba)"},
+ {"id":2,"nombre":"Misión de prueba 2","desde":1,"x":782.74,"y":531.78,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":2,"recompensa":"100 monedas de oro (de prueba)"},
+ {"id":3,"nombre":"Misión de prueba 3","desde":1,"x":227.13,"y":594.07,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":3,"recompensa":"150 monedas de oro (de prueba)"},
+ {"id":4,"nombre":"Misión de prueba 4","desde":2,"x":625.5,"y":291.7,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":4,"recompensa":"200 monedas de oro (de prueba)"},
+ {"id":5,"nombre":"Misión de prueba 5","desde":2,"x":209.36,"y":616.3,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":1,"recompensa":"250 monedas de oro (de prueba)"},
+ {"id":6,"nombre":"Misión de prueba 6","desde":3,"x":439.5,"y":741.6,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":2,"recompensa":"300 monedas de oro (de prueba)"},
+ {"id":7,"nombre":"Misión de prueba 7","desde":4,"x":339.28,"y":427.4,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":3,"recompensa":"350 monedas de oro (de prueba)"},
+ {"id":8,"nombre":"Misión de prueba 8","desde":4,"x":379.11,"y":449.55,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":4,"recompensa":"400 monedas de oro (de prueba)"},
+ {"id":9,"nombre":"Misión de prueba 9","desde":5,"x":749.07,"y":459.59,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":1,"recompensa":"450 monedas de oro (de prueba)"},
+ {"id":10,"nombre":"Misión de prueba 10","desde":6,"x":353,"y":275,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":2,"recompensa":"500 monedas de oro (de prueba)"},
+ {"id":11,"nombre":"Misión de prueba 11","desde":7,"x":594.12,"y":663.7,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":3,"recompensa":"550 monedas de oro (de prueba)"},
+ {"id":12,"nombre":"Misión de prueba 12","desde":8,"x":606.53,"y":654.73,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":4,"recompensa":"600 monedas de oro (de prueba)"},
+ {"id":13,"nombre":"Misión de prueba 13","desde":9,"x":538.29,"y":401.45,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":1,"recompensa":"650 monedas de oro (de prueba)"},
+ {"id":14,"nombre":"Misión de prueba 14","desde":10,"x":665.62,"y":829.51,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":2,"recompensa":"700 monedas de oro (de prueba)"}
 ];
 const LUGARES=[
  {"id":"capital-1","tipo":"capital","nombre":"Capital de prueba 1","x":265.5,"y":295.25,"desde":null},
