@@ -9,7 +9,7 @@ button:hover:enabled{background:color-mix(in srgb,var(--borde) 30%,transparent)}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid #e3a82b;outline-offset:2px}
 .caja{position:absolute;z-index:1000;background:var(--panel);border:1px solid var(--borde);border-radius:8px;box-shadow:0 3px 14px #0006}
-#pie{left:calc(var(--izq) + 10px);bottom:10px;width:min(380px,calc(100% - 20px));padding:10px 14px}
+#pie{left:calc(var(--izq) + 10px);bottom:10px;width:min(290px,calc(100% - 20px));padding:10px 14px}
 #pie h1{font-size:20px;line-height:1.2;margin:0 0 2px}#pie p{margin:0}
 #lista{display:flex;gap:8px;margin-top:8px;overflow-x:auto;padding:3px}#lista:empty{display:none}#lista button{flex:none}
 .num,.pin{background:none;border:0;display:flex;align-items:center;justify-content:center;animation:sale .35s ease-out}
@@ -83,4 +83,7 @@ body:not(.en-zona) .lugar .sim{transform:scale(.78)}body:not(.en-zona) .lugar:ho
 .resumen{margin:0 0 18px;font-size:17px;line-height:1.55;max-width:68ch;white-space:pre-line}
 .imagenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;margin-bottom:18px}
 figure{margin:0}figure img,.hueco{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;border:1px solid var(--borde)}.hueco{display:grid;place-items:center;background:color-mix(in srgb,var(--borde) 22%,transparent);border-style:dashed;font-size:15px}figcaption{font-size:14px;margin-top:5px}
+.lbl{pointer-events:none!important;white-space:nowrap}.lbl-capital{font-size:16px}.lbl-menor{font-size:14px;font-weight:500}
+.region{pointer-events:none!important}.region b{position:absolute;white-space:nowrap;transform:translate(-50%,-50%);color:#f6ecd0;font:italic 600 17px "Iowan Old Style",Palatino,Georgia,serif;letter-spacing:1.5px;text-shadow:0 1px 3px #06202b,0 0 7px #06202b}
+@media(max-width:760px){#pie{width:calc(100% - 20px)}.region b{font-size:14px;letter-spacing:.5px}body:not(.en-zona) .lbl-capital{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*:after{transition:none!important;animation:none!important}}

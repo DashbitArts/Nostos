@@ -41,7 +41,7 @@ function pintar(){const foto=donde.z?donde.z.foto:FOTO_MUNDO,v=map.getBounds();l
   let e=Math.min(devicePixelRatio||1,2)*1.7;e=Math.min(e,Math.sqrt(9e6/(t.x*t.y)));const W=Math.round(t.x*e),H=Math.round(t.y*e);
   nueva=L.svgOverlay(Terreno.pintar(x,y,an,al,W,H,donde.z?Math.max(donde.z.w*.028,.8):5),q,{pane:'tilePane'})}
  nueva.addTo(map);if(hoja)hoja.remove();hoja=nueva;document.body.classList.toggle('en-zona',!!donde.z)}
-map.on('moveend',()=>{if(hoja&&!turnoActivo)pintar()});
+map.on('moveend',()=>{if(hoja&&!turnoActivo){pintar();acomodar()}});
 let turnoActivo=false;
 // --- Viajes entre vistas ---
 const clave=d=>d.z?'zona-'+d.z.id:'mundo';
@@ -59,7 +59,7 @@ function viajar(d,fin){const yo=++turno;map._stop();map.closePopup();libre();tur
  map.setView(entra?meta.center:map.getCenter(),map.getZoom()+(entra?.9:-.5),{animate:true});
  setTimeout(()=>{if(yo!==turno)return;map._stop();const q=llegar(d);map.setView(q.center,q.zoom+(entra?-.22:.22),{animate:false});pintar();marcas();$('#velo').classList.remove('si');
   setTimeout(()=>{if(yo!==turno)return;map.setView(q.center,q.zoom,{animate:true});
-   setTimeout(()=>{if(yo!==turno)return;map.setView(q.center,q.zoom,{animate:false});turnoActivo=false;pintar();limites(q.zoom);if(fin)fin()},300)},30)},300)}
+   setTimeout(()=>{if(yo!==turno)return;map.setView(q.center,q.zoom,{animate:false});turnoActivo=false;pintar();limites(q.zoom);acomodar();if(fin)fin()},300)},30)},300)}
 function ajustar(){map.invalidateSize({animate:false});const h=hoja;hoja=null;viajar(donde);if(h)h.remove()}
 addEventListener('hashchange',seguir);
 // --- Símbolos: nombre, color, tamaño y dibujo (en un cuadro de 20 x 20) ---
@@ -98,8 +98,26 @@ function montar(){montados.forEach(m=>m.remove());montados=[];
    L.polyline(p,{weight:16,opacity:0,interactive:!colocando}).bindPopup(()=>editando?formulario(q,'ruta'):ficha(q,'ruta'),abre)]);montados.push(q.mk)}
  verLugares()}
 function pon(mk,si){if(mk&&si!==map.hasLayer(mk))si?mk.addTo(map):mk.remove()}
-// Los símbolos se ven siempre, en el mundo y en cada región, haya o no misiones.
-function verLugares(){for(const l of LUGARES)pon(l.mk,ve(l.tipo)&&aLaVista(l));for(const q of RUTAS)pon(q.mk,ve('ruta')&&aLaVista(q));for(const mk of propios.values())pon(mk,ve('mio'))}
+// Desde el mundo se ven capitales, puertos y lo que esté en mar abierto; dentro de una región, todo.
+const DESDE_FUERA=['capital','puerto'];
+function verLugares(){for(const l of LUGARES)pon(l.mk,ve(l.tipo)&&aLaVista(l)&&(!!donde.z||editando||DESDE_FUERA.includes(l.tipo)||!zonaDe(l)));for(const q of RUTAS)pon(q.mk,ve('ruta')&&aLaVista(q));for(const mk of propios.values())pon(mk,ve('mio'))}
+// --- Nombres: se colocan a un lado u otro del símbolo para que no se pisen ---
+const regla=document.createElement('canvas').getContext('2d');
+function acomodar(){const tam=map.getSize(),cajas=[],en=(x,y,w,h)=>({x,y,w,h}),choca=a=>cajas.reduce((n,b)=>n+Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)),0);
+ const P=o=>map.latLngToContainerPoint(o.mk.getLatLng()),hay=o=>o.mk&&map.hasLayer(o.mk),lug=LUGARES.filter(hay),mis=donde.z||editando?MISIONES.filter(hay):[],k=donde.z?1:.78;
+ for(const l of lug){const p=P(l),n=TIPOS[l.tipo][3]*k;cajas.push(en(p.x-n/2,p.y-n/2,n,n))}for(const m of mis){const p=P(m);cajas.push(en(p.x-7,p.y-7,14,14))}
+ marcasG.eachLayer(m=>{if(m.tope){const p=map.latLngToContainerPoint(m.getLatLng());cajas.push(en(p.x-15,p.y-15,30,30))}});
+ // Nombres de continentes, solo desde fuera: debajo de sus tierras
+ marcasG.eachLayer(m=>{if(!m.region)return;const p=map.latLngToContainerPoint(m.getLatLng());regla.font='italic 600 17px Georgia,serif';const w=regla.measureText(m.region).width+m.region.length*1.5;let mejor=[1e9,0];
+  for(const dy of[12,26,40,-2]){const c=choca(en(p.x-w/2,p.y+dy-10,w,20));if(c<mejor[0])mejor=[c,dy];if(!c)break}
+  cajas.push(en(p.x-w/2,p.y+mejor[1]-10,w,20));const e=m.getElement();if(e)e.firstChild.style.transform='translate(-50%,-50%) translateY('+mejor[1]+'px)'});
+ const lista=[...lug.filter(l=>l.tipo==='capital').map(l=>[l,'lbl lbl-capital',16]),...mis.filter(()=>donde.z).map(m=>[m,'lbl lbl-mision',15]),...(donde.z?lug.filter(l=>l.tipo!=='capital').map(l=>[l,'lbl lbl-menor',14]):[])];
+ const con=new Set(lista.map(q=>q[0]));for(const o of[...lug,...mis])if(!con.has(o))o.mk.unbindTooltip();
+ for(const[o,clase,px]of lista){const p=P(o);if(p.x<-300||p.y<-100||p.x>tam.x+300||p.y>tam.y+100){o.mk.unbindTooltip();continue}
+  regla.font='600 '+px+'px Georgia,serif';const w=regla.measureText(o.nombre).width+4,h=px+4,g=o.tipo?TIPOS[o.tipo][3]*k/2+3:10,op=[['right',g,0,p.x+g,p.y-h/2],['left',-g,0,p.x-g-w,p.y-h/2],['bottom',0,g-2,p.x-w/2,p.y+g-2],['top',0,2-g,p.x-w/2,p.y-g+2-h]];
+  let m=null;for(const q of op){const c=choca(en(q[3],q[4],w,h))+(q[3]<izq()||q[3]+w>tam.x?w*h:0);if(!m||c<m.c)m={c,q};if(!c)break}
+  o.mk.unbindTooltip();if(m.c>w*h*.25&&clase==='lbl lbl-menor')continue;
+  cajas.push(en(m.q[3],m.q[4],w,h));o.mk.bindTooltip(crea('span',o.nombre),{permanent:true,direction:m.q[0],offset:[m.q[1],m.q[2]],className:clase})}}
 // --- Regiones y misiones ---
 const pts=ZONAS.map(()=>[]);for(const q of COSTAS){let X=0,Y=0;const p=[];for(let i=0;i<q.length;i+=2){X+=q[i];Y+=q[i+1];p.push(ll(q[i],q[i+1]))}
  const k=q.length/2,i=ZONAS.findIndex(z=>z.caja.contains(ll(X/k,Y/k)));if(i>=0)pts[i].push(p)}
@@ -107,13 +125,14 @@ const marcasG=L.layerGroup().addTo(map);
 function marcas(){marcasG.clearLayers();
  if(!donde.z)ZONAS.forEach((z,i)=>{const n=ve('mision')&&!editando?abiertas(z).filter(m=>!hecha(m)).length:0,fue=()=>{if(!colocando)ir('zona-'+z.id)},M=Math.max(56,z.w),N=Math.max(50,z.h);
   const t=L.polygon(pts[i],{className:'tierra',interactive:false,color:'#fff',weight:1.5,opacity:0,fillColor:'#fff',fillOpacity:0,fillRule:'evenodd'}).addTo(marcasG);
-  L.rectangle(caja(cx(z)-M/2,cy(z)-N/2,M,N),{stroke:false,fillOpacity:0}).bindTooltip(crea('span',z.nombre),{sticky:true,direction:'top',className:'lbl'}).on('click',fue)
+  L.rectangle(caja(cx(z)-M/2,cy(z)-N/2,M,N),{stroke:false,fillOpacity:0}).on('click',fue)
    .on('mouseover',()=>t.setStyle({opacity:1,fillOpacity:.4})).on('mouseout',()=>t.setStyle({opacity:0,fillOpacity:0})).addTo(marcasG);
-  if(n)L.marker(ll(cx(z),cy(z)-N/2),{icon:L.divIcon({className:'num',html:'<b>'+n+'</b>',iconSize:[44,44]}),zIndexOffset:900,title:z.nombre+': misiones disponibles, '+n}).on('click',fue).addTo(marcasG)});
- if((donde.z||editando)&&ve('mision'))for(const m of donde.z?abiertas(donde.z):MISIONES){const cerca=!!donde.z,der=cerca&&m.x>cx(donde.z);
-  const mk=m.mk=L.marker(ll(m.x,m.y),{icon:L.divIcon({className:'pin'+(hecha(m)?' hecha':'')+futuro(m),html:'<i></i>',iconSize:[44,44]}),title:m.nombre,draggable:editando,zIndexOffset:800}).bindTooltip(crea('span',m.nombre),{permanent:cerca,direction:der?'left':'right',offset:[der?-10:10,0],className:'lbl'});
+  const rg=L.marker(ll(cx(z),z.y+z.h-6),{icon:L.divIcon({className:'region',html:'<b></b>',iconSize:[0,0]}),interactive:false,keyboard:false,zIndexOffset:-500});rg.region=z.nombre;rg.addTo(marcasG);rg.getElement().firstChild.textContent=z.nombre;
+  if(n){const nm=L.marker(ll(cx(z),cy(z)-N/2),{icon:L.divIcon({className:'num',html:'<b>'+n+'</b>',iconSize:[44,44]}),zIndexOffset:900,title:z.nombre+': misiones disponibles, '+n}).on('click',fue);nm.tope=true;nm.addTo(marcasG)}});
+ if((donde.z||editando)&&ve('mision'))for(const m of donde.z?abiertas(donde.z):MISIONES){
+  const mk=m.mk=L.marker(ll(m.x,m.y),{icon:L.divIcon({className:'pin'+(hecha(m)?' hecha':'')+futuro(m),html:'<i></i>',iconSize:[44,44]}),title:m.nombre,draggable:editando,zIndexOffset:800});
   if(editando)editable(mk,m,'mision');else mk.on('click',()=>{if(!colocando)ir('mision-'+m.id)});mk.addTo(marcasG)}
- verLugares()}
+ verLugares();acomodar()}
 // --- Ficha de misión ---
 const NIVEL=['Sin definir','Fácil','Media','Difícil','Mortal'];
 function figura(src,t,n){const f=crea('figure');if(src){const a=crea('a'),i=crea('img');a.href=i.src=src;a.target='_blank';a.rel='noopener';a.title='Ver más grande';i.alt=t+' de '+n;i.loading='lazy';a.append(i);f.append(a)}else f.append(crea('div','Imagen pendiente','hueco'));f.append(crea('figcaption',t));return f}
