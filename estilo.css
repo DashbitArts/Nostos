@@ -1,0 +1,64 @@
+:root{color-scheme:light dark;--panel:light-dark(#f1e8d2f2,#12313cf2);--tinta:light-dark(#1f2a2e,#e8efe9);--borde:light-dark(#b9a97f,#3e7487);--rojo:#c81e1e;--mision:#7d2b9c;--capital:#a3a3a3;--tienda:#e3a82b;--mio:#1c7fc4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body,.leaflet-container{background:#0a1a24;color:var(--tinta);font:16px/1.4 "Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
+#map{position:absolute;inset:0;outline-offset:-3px}
+#map canvas,#map .leaflet-image-layer{transition:opacity .3s}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--borde);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer}
+button:hover:enabled{background:color-mix(in srgb,var(--borde) 30%,transparent)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #e3a82b;outline-offset:2px}
+.caja{position:absolute;z-index:1000;background:var(--panel);border:1px solid var(--borde);border-radius:8px;box-shadow:0 3px 14px #0006}
+#ruta{top:10px;left:calc(var(--izq) + 64px);max-width:calc(100% - var(--izq) - 124px);display:flex;align-items:center;padding:0 4px}
+#ruta button{border:0;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ruta [aria-current]{font-weight:600}
+#pie{left:calc(var(--izq) + 10px);bottom:10px;width:min(380px,calc(100% - 20px));padding:10px 14px}
+#pie h1{font-size:20px;line-height:1.2;margin:0 0 2px}#pie p{margin:0}
+#lista{display:flex;gap:8px;margin-top:8px;overflow-x:auto;padding:3px}#lista:empty{display:none}#lista button{flex:none}
+#nubes{position:absolute;inset:-10%;z-index:900;pointer-events:none;opacity:0;background:radial-gradient(45% 40% at 20% 25%,#fffd,#fff0),radial-gradient(50% 45% at 80% 30%,#fffc,#fff0),radial-gradient(55% 45% at 35% 80%,#fffd,#fff0),radial-gradient(45% 50% at 85% 85%,#fffc,#fff0),radial-gradient(60% 60% at 50% 50%,#fff9,#fff0)}
+#nubes.va{animation:pasa 1.5s ease-in-out}
+@keyframes pasa{0%,15%{opacity:0;transform:scale(.8)}60%{opacity:.95}100%{opacity:0;transform:scale(1.7)}}
+.num,.pin{background:none;border:0;display:flex;align-items:center;justify-content:center;animation:sale .35s ease-out}
+@keyframes sale{from{opacity:0}}
+.num b{position:relative;min-width:28px;height:28px;border-radius:14px;background:var(--mision);color:#fff;border:2px solid #fff;font:600 15px/24px Georgia,serif;text-align:center;box-shadow:0 1px 4px #0008}
+.num b:after,.pin i:after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #fff;animation:onda 2.4s ease-out infinite}
+@keyframes onda{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(1.9);opacity:0}}
+.pin i{position:relative;width:12px;height:12px;border-radius:50%;background:var(--mision);border:2px solid #fff;box-shadow:0 0 3px #000a}
+.lbl{background:none;border:0;box-shadow:none;color:#fff;font:600 15px Georgia,serif;text-shadow:0 1px 3px #000,0 0 5px #000;padding:0}.lbl:before{display:none}
+.tierra{transition:fill-opacity .2s,stroke-opacity .2s}
+/* Panel lateral */
+body{--izq:0px}
+#menu{position:absolute;z-index:1100;top:10px;left:calc(var(--izq) + 10px);width:46px;height:46px;padding:0;background:var(--panel);box-shadow:0 3px 14px #0006}
+#menu svg{display:block;margin:auto}
+#panel{position:absolute;z-index:1050;inset:0 auto 0 0;width:min(330px,86vw);background:var(--panel);border-right:1px solid var(--borde);box-shadow:3px 0 16px #0007;overflow-y:auto;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
+.abierto #panel{transform:none;visibility:visible}
+@media(min-width:761px){.abierto{--izq:330px}}
+@media(max-width:760px){.abierto #menu{left:calc(min(330px,86vw) + 6px)}.abierto #ruta,.abierto #pie{visibility:hidden}}
+#panel header{background:#1b5163;color:#fff;padding:22px 16px 0;text-align:center}
+#panel header b{font-size:38px;line-height:1;font-weight:600}#panel header p{margin:4px 0 6px;font-size:15px}
+#panel header svg{display:block;width:calc(100% + 32px);margin:0 -16px;height:26px}
+#panel section{padding:14px 16px;border-top:1px solid var(--borde)}#panel section:first-of-type{border:0}
+#panel h2{font-size:18px;margin:0 0 8px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=search],.pop input{width:100%;min-height:44px;font:inherit;color:inherit;background:light-dark(#fffaf0,#0c2530);border:1px solid var(--borde);border-radius:6px;padding:6px 10px}
+#hallados{margin-top:6px}#hallados button,#mios button{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:left;padding:6px 8px}#hallados p,#mios p{margin:6px 0;font-size:15px}
+#hallados small{margin-left:auto;font-size:13px}
+.cat{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;padding:6px 8px}
+.cat span{flex:1}.cat em{font-style:normal;font-size:14px}
+.cat[aria-pressed=false]{opacity:.5}.cat[aria-pressed=false] span{text-decoration:line-through}
+.ico{flex:none;width:16px;height:16px;display:flex;align-items:center;justify-content:center}
+.p{display:block;border-radius:50%;border:1.5px solid #1b2326;box-shadow:0 0 2px #0009;width:7px;height:7px;background:var(--capital)}
+.p-capital{width:11px;height:11px}.p-puerto{background:#d72323}.p-tienda{width:9px;height:9px;border-radius:2px;background:var(--tienda);transform:rotate(45deg)}
+.p-mision{width:12px;height:12px;background:var(--mision);border-color:#fff}.p-mio{width:11px;height:11px;border-radius:50% 50% 50% 0;background:var(--mio);border-color:#fff;transform:rotate(-45deg)}
+.p-ruta{width:16px;height:0;border:0;border-top:2px dashed currentColor;border-radius:0;box-shadow:none;background:none}
+.lugar{background:none;border:0;display:flex;align-items:center;justify-content:center}
+.barra{height:10px;border-radius:5px;background:color-mix(in srgb,var(--borde) 45%,transparent);overflow:hidden;margin:6px 0 2px}.barra i{display:block;height:100%;background:var(--mision)}
+.hecha i{background:#6d6d6d!important}.hecha i:after{display:none}
+#ses{display:flex;align-items:center;gap:8px}#ses button{width:44px;padding:0;font-size:20px}#ses output{flex:1;text-align:center;font-weight:600}
+#aviso{top:66px;left:calc(var(--izq) + 10px);padding:8px 8px 8px 14px;display:flex;align-items:center;gap:12px}#aviso[hidden]{display:none}
+.colocar #map{cursor:crosshair}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--tinta);border-radius:8px}
+.leaflet-popup-content{font:16px/1.4 "Iowan Old Style",Palatino,Georgia,serif;margin:12px 16px;min-width:180px}
+.pop h3{margin:0;font-size:18px}.pop p{margin:2px 0 0}.pop button{margin-top:8px}.pop label{display:block;font-size:14px;margin-bottom:2px}
+.leaflet-container a.leaflet-popup-close-button{color:inherit;width:32px;height:32px;line-height:30px}
+@media(prefers-reduced-motion:reduce){*,*:after{transition:none!important;animation:none!important}}

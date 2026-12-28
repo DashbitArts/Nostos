@@ -1,133 +1,23 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<title>Nostos · mapa por niveles</title>
-<meta name="claude:search" content="Mapa interactivo en desarrollo de un mundo oceánico de fantasía para una campaña de rol. Al acercarse con la rueda o los dedos, el planeta da paso al mapa de cada continente y después al mapa cuadriculado de una misión. Un control de sesión muestra más misiones. Disco con costas dibujadas a mano, azules y verde claro, parecido a los mapas de videojuegos.">
+<title>Nostos · mapa interactivo</title>
+<meta name="claude:search" content="Mapa interactivo en desarrollo de un mundo oceánico de fantasía para una campaña de rol. Al acercarse con la rueda o los dedos, el planeta da paso al mapa de cada continente y después al mapa cuadriculado de una misión. Un panel lateral permite buscar lugares, filtrar por categoría, poner marcadores propios y anotar misiones completadas. Disco con costas dibujadas a mano, azules y verde claro, parecido a los mapas de videojuegos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="leaflet.css">
-<style>
-:root{color-scheme:light dark;--panel:light-dark(#f1e8d2f2,#12313cf2);--tinta:light-dark(#1f2a2e,#e8efe9);--borde:light-dark(#b9a97f,#3e7487);--rojo:#c81e1e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden}
-body,.leaflet-container{background:#0a1a24;color:var(--tinta);font:16px/1.4 "Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
-#map{position:absolute;inset:0;outline-offset:-3px}
-#map canvas,#map .leaflet-image-layer{transition:opacity .3s}
-button{font:inherit;color:inherit;background:none;border:1px solid var(--borde);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer}
-button:hover:enabled{background:color-mix(in srgb,var(--borde) 30%,transparent)}
-button:disabled{opacity:.4;cursor:default}
-:focus-visible{outline:3px solid #e3a82b;outline-offset:2px}
-.caja{position:absolute;z-index:1000;background:var(--panel);border:1px solid var(--borde);border-radius:8px;box-shadow:0 3px 14px #0006}
-#ruta{top:10px;left:10px;max-width:calc(100% - 70px);display:flex;align-items:center;padding:0 4px}
-#ruta button{border:0;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ruta [aria-current]{font-weight:600}
-#pie{left:10px;bottom:10px;width:min(380px,calc(100% - 20px));padding:10px 14px}
-#pie h1{font-size:20px;line-height:1.2;margin:0 0 2px}#pie p{margin:0}
-#lista{display:flex;gap:8px;margin-top:8px;overflow-x:auto;padding:3px}#lista:empty{display:none}#lista button{flex:none}
-#ses{right:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px}
-#ses button{width:44px;padding:0;font-size:20px}#ses output{min-width:76px;text-align:center;font-weight:600}#ses small{font-size:13px;line-height:1.25}
-@media(max-width:760px){#ses{bottom:auto;top:64px;right:auto;left:10px}#ses small{display:none}}
-#nubes{position:absolute;inset:-10%;z-index:900;pointer-events:none;opacity:0;background:radial-gradient(45% 40% at 20% 25%,#fffd,#fff0),radial-gradient(50% 45% at 80% 30%,#fffc,#fff0),radial-gradient(55% 45% at 35% 80%,#fffd,#fff0),radial-gradient(45% 50% at 85% 85%,#fffc,#fff0),radial-gradient(60% 60% at 50% 50%,#fff9,#fff0)}
-#nubes.va{animation:pasa 1.5s ease-in-out}
-@keyframes pasa{0%,15%{opacity:0;transform:scale(.8)}60%{opacity:.95}100%{opacity:0;transform:scale(1.7)}}
-.num,.pin{background:none;border:0;display:flex;align-items:center;justify-content:center;animation:sale .35s ease-out}
-@keyframes sale{from{opacity:0}}
-.num b{position:relative;min-width:28px;height:28px;border-radius:14px;background:var(--rojo);color:#fff;border:2px solid #fff;font:600 15px/24px Georgia,serif;text-align:center;box-shadow:0 1px 4px #0008}
-.num b:after,.pin i:after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #fff;animation:onda 2.4s ease-out infinite}
-@keyframes onda{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(1.9);opacity:0}}
-.pin i{position:relative;width:12px;height:12px;border-radius:50%;background:var(--rojo);border:2px solid #fff;box-shadow:0 0 3px #000a}
-.lbl{background:none;border:0;box-shadow:none;color:#fff;font:600 15px Georgia,serif;text-shadow:0 1px 3px #000,0 0 5px #000;padding:0}.lbl:before{display:none}
-.tierra{transition:fill-opacity .2s,stroke-opacity .2s}
-@media(prefers-reduced-motion:reduce){*,*:after{transition:none!important;animation:none!important}}
-</style></head><body>
+<link rel="stylesheet" href="estilo.css?v=3"></head><body>
 <div id="map"></div><div id="nubes"></div>
 <nav id="ruta" class="caja" aria-label="Dónde estás"></nav>
 <div id="pie" class="caja" aria-live="polite"><h1></h1><p></p><div id="lista"></div></div>
-<div id="ses" class="caja"><small>Prueba del DM<br>(misiones de relleno)</small><button id="menos" aria-label="Sesión anterior">−</button><output></output><button id="mas" aria-label="Sesión siguiente">+</button></div>
-<script src="leaflet.js"></script><script src="datos.js"></script><script src="costas.js"></script><script src="terreno.js"></script>
-<script>{
-// Un solo mapa continuo. Cada nivel es una imagen colocada en su sitio, que aparece sola al acercarse.
-const $=s=>document.querySelector(s),ll=(x,y)=>L.latLng(-y,x),caja=(x,y,w,h)=>L.latLngBounds(ll(x,y+h),ll(x+w,y));
-const cx=z=>z.x+z.w/2,cy=z=>z.y+z.h/2,lado=z=>Math.min(Math.max(9,z.w*.09),z.w*.4);
-const cuadro=(x,y,l)=>[x-l/2,y-l/2,l,l];
-for(const z of ZONAS){z.caja=caja(z.x,z.y,z.w,z.h);z.foto4=cuadro(cx(z),cy(z),Math.max(z.w,z.h)*1.3)} // cuadrado que cubre la imagen del continente
-for(const m of MISIONES){const z=m.z=ZONAS.find(z=>z.id===m.zona);let x=z.x+m.x*z.w,y=z.y+m.y*z.h; // busca la tierra más cercana
- for(let k=0;k<3000;k++){const a=k*2.4,d=Math.sqrt(k)*z.w/90,X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d;if(Terreno.esTierra(X,Y)){x=X;y=Y;break}}
- m.px=x;m.py=y;m.caja=caja(...cuadro(x,y,lado(z)));m.foto4=cuadro(x,y,lado(z)*2.4)}
-const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches,MUNDO=caja(55,55,890,890);
-const map=L.map('map',{crs:L.CRS.Simple,zoomSnap:0,zoomDelta:1,wheelPxPerZoomLevel:90,wheelDebounceTime:25,minZoom:-4,maxZoom:12,attributionControl:false,zoomControl:false,maxBoundsViscosity:.7});
-L.control.zoom({position:'topright',zoomInTitle:'Acercar',zoomOutTitle:'Alejar'}).addTo(map);
-const margen=()=>{const m=innerWidth<=760;return{paddingTopLeft:[12,m?122:20],paddingBottomRight:[12,m?$('#pie').offsetHeight+18:20]}};
-const encuadre=b=>map._getBoundsCenterZoom(b,margen());
-let fitM,sesion=SESION_INICIAL,donde={n:'mundo'},volando=false;
-const medir=()=>{fitM=encuadre(MUNDO).zoom;for(const o of[...ZONAS,...MISIONES])o.fit=encuadre(o.caja).zoom};
-const abiertas=z=>MISIONES.filter(m=>m.zona===z.id&&m.desde<=sesion);
-// --- Imágenes por nivel ---
-function difumina(c){const g=c.getContext('2d'),W=c.width,H=c.height,f=.1;g.globalCompositeOperation='destination-in';
- for(const[x,y]of[[W,0],[0,H]]){const q=g.createLinearGradient(0,0,x,y);q.addColorStop(0,'#0000');q.addColorStop(f,'#000');q.addColorStop(1-f,'#000');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,W,H)}
- g.globalCompositeOperation='source-over';return c}
-function cuadricula(c){const g=c.getContext('2d'),W=c.width,a=W*(1-1/2.4)/2,s=W/2.4/20;g.strokeStyle='#0005';g.lineWidth=2;
- for(let i=0;i<=20;i++){const k=a+i*s,z=W-a;g.beginPath();g.moveTo(k,a);g.lineTo(k,z);g.moveTo(a,k);g.lineTo(z,k);g.stroke()}return c}
-const hoja=(foto,c,b,pinta,z)=>foto?L.imageOverlay(foto,b,{zIndex:z,opacity:0}):L.svgOverlay(pinta(),b,{zIndex:z,opacity:0});
-hoja(FOTO_MUNDO,0,caja(0,0,1000,1000),()=>Terreno.pintar(0,0,1000,1000,3000,3000),1).setOpacity(1).addTo(map);
-const vivas=new Map();
-function capa(o){let c=vivas.get(o);if(!c){const m=!!o.z;c=hoja(o.foto,0,caja(...o.foto4),()=>{const k=difumina(Terreno.pintar(...o.foto4,1600,1600));return m?cuadricula(k):k},m?3:2).addTo(map);c.getElement().getBoundingClientRect()}
- vivas.delete(o);vivas.set(o,c);return c}
-const sube=(z,a,b)=>Math.min(1,Math.max(0,(z-a)/(b-a)));
-function opacidades(zoom){for(const[o,c]of vivas)c.setOpacity(o.z&&o.desde>sesion?0:o.z?sube(zoom,o.fit-1.5,o.fit-.6):sube(zoom,o.fit-1.3,o.fit-.4))}
-function comparte(a,b){const w=Math.min(a.getEast(),b.getEast())-Math.max(a.getWest(),b.getWest()),h=Math.min(a.getNorth(),b.getNorth())-Math.max(a.getSouth(),b.getSouth());
- return w>0&&h>0?w*h:0}
-const area=b=>(b.getEast()-b.getWest())*(b.getNorth()-b.getSouth());
-function mirar(){const v=map.getBounds(),zoom=map.getZoom(),c=map.getCenter(),lejos=o=>c.distanceTo(o.caja.getCenter());
- const cerca=ZONAS.map(z=>({z,s:comparte(v,z.caja)/Math.min(area(v),area(z.caja))})).filter(q=>q.s>.3&&zoom>q.z.fit-1.8).sort((a,b)=>b.s-a.s||lejos(a.z)-lejos(b.z));
- const z=cerca.find(q=>zoom>=q.z.fit-.8)?.z;
- const ms=z?abiertas(z).filter(m=>v.contains(m.caja.getCenter())).sort((a,b)=>lejos(a)-lejos(b)):[];
- cerca.slice(0,2).forEach(q=>capa(q.z));ms.filter(m=>zoom>m.fit-2).slice(0,2).forEach(capa);
- while(vivas.size>5){const[o,q]=vivas.entries().next().value;q.remove();vivas.delete(o)}
- opacidades(zoom);
- const m=ms.find(m=>zoom>=m.fit-1),n=m?{n:'escena',z,m}:z?{n:'zona',z}:{n:'mundo'};
- if(n.n!==donde.n||n.z!==donde.z||n.m!==donde.m){donde=n;textos();marcas()}}
-// --- Marcas y tierras que se iluminan ---
-const pts=ZONAS.map(()=>[]);for(const q of COSTAS){let X=0,Y=0;const p=[];for(let i=0;i<q.length;i+=2){X+=q[i];Y+=q[i+1];p.push(ll(q[i],q[i+1]))}
- const k=q.length/2,i=ZONAS.findIndex(z=>z.caja.contains(ll(X/k,Y/k)));if(i>=0)pts[i].push(p)}
-const marcasG=L.layerGroup().addTo(map);
-const pines={};function marcas(){marcasG.clearLayers();
- if(donde.n==='mundo')ZONAS.forEach((z,i)=>{const n=abiertas(z).length,fue=()=>ir('zona-'+z.id),M=Math.max(56,z.w),N=Math.max(50,z.h);
-  const t=L.polygon(pts[i],{className:'tierra',interactive:false,color:'#fff',weight:1.5,opacity:n?.75:0,fillColor:'#fff',fillOpacity:n?.18:0,fillRule:'evenodd'}).addTo(marcasG);
-  L.rectangle(caja(cx(z)-M/2,cy(z)-N/2,M,N),{stroke:false,fillOpacity:0}).bindTooltip(z.nombre,{sticky:true,direction:'top',className:'lbl'}).on('click',fue)
-   .on('mouseover',()=>t.setStyle({opacity:1,fillOpacity:.45})).on('mouseout',()=>t.setStyle({opacity:n?.75:0,fillOpacity:n?.18:0})).addTo(marcasG);
-  if(n)L.marker(ll(cx(z),cy(z)),{icon:L.divIcon({className:'num',html:'<b>'+n+'</b>',iconSize:[44,44]}),title:z.nombre+': misiones disponibles, '+n}).on('click',fue).addTo(marcasG)});
- if(donde.n==='zona')for(const m of abiertas(donde.z)){const izq=m.px>cx(donde.z);
-  L.marker(ll(m.px,m.py),{icon:L.divIcon({className:'pin',html:'<i></i>',iconSize:[44,44]}),title:m.nombre}).bindTooltip(m.nombre,{permanent:true,direction:izq?'left':'right',offset:[izq?-10:10,0],className:'lbl'}).on('click',()=>ir('mision-'+m.id)).addTo(marcasG)}}
-// --- Textos ---
-function boton(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;return b}
-function textos(){const{n,z,m}=donde,ruta=$('#ruta'),l=$('#lista');ruta.replaceChildren();l.replaceChildren();
- [['Mundo','mundo'],z&&[z.nombre,'zona-'+z.id],m&&[m.nombre,'mision-'+m.id]].filter(Boolean).forEach(([t,h],i,a)=>{if(i)ruta.append('›');const b=boton(t,()=>ir(h));if(i===a.length-1)b.setAttribute('aria-current','page');ruta.append(b)});
- let t,p;if(n==='mundo'){t='Acércate a una región';p='Toca una tierra iluminada o usa el zoom.';l.append(...ZONAS.filter(z=>abiertas(z).length).map(z=>boton(z.nombre,()=>ir('zona-'+z.id))))}
- else if(n==='zona'){const q=abiertas(z);t=z.nombre;p=q.length?'Acércate a una misión para ver su mapa.':'No hay misiones disponibles aquí por ahora.';l.append(...q.map(m=>boton(m.nombre,()=>ir('mision-'+m.id))))}
- else{t=m.nombre;p='Aquí irá el mapa donde se juega. Aléjate para volver.'}
- $('#pie h1').textContent=t;$('#pie p').textContent=p;
- $('#ses output').textContent='Sesión '+sesion;$('#menos').disabled=sesion<=1;$('#mas').disabled=sesion>=SESION_MAX}
-// --- Viajes ---
-const clave=d=>d.n==='mundo'?'mundo':d.n==='zona'?'zona-'+d.z.id:'mision-'+d.m.id;
-function leer(){const h=location.hash.match(/^#(zona|mision)-(\d+)$/);if(!h)return{n:'mundo'};
- if(h[1]==='zona'){const z=ZONAS.find(z=>z.id==h[2]);return z?{n:'zona',z}:{n:'mundo'}}
- const m=MISIONES.find(m=>m.id==h[2]);return m&&m.desde<=sesion?{n:'escena',m,z:m.z}:{n:'mundo'}}
-function ir(h){if(location.hash==='#'+h)viajar(leer());else location.hash=h}
-function viajar(d,directo){const q=encuadre(d.n==='mundo'?MUNDO:(d.m||d.z).caja);map._stop();map.setMaxZoom(12);
- if(d.z)capa(d.z);if(d.m)capa(d.m);opacidades(map.getZoom());
- if(directo||quieto)return map.setView(q.center,q.zoom,{animate:false});
- if((d.n==='escena')!==(donde.n==='escena')){const n=$('#nubes');n.classList.remove('va');n.offsetWidth;n.classList.add('va')}
- volando=true;map.flyTo(q.center,q.zoom,{duration:1.5,easeLinearity:.2})}
-map.on('zoom move',()=>{if(fitM!==undefined)mirar()});
-map.on('zoomanim',e=>opacidades(e.zoom));
-map.on('moveend',()=>{if(fitM===undefined)return;volando=false;mirar();
- map.setMaxZoom(donde.m?donde.m.fit+1.5:donde.z?donde.z.fit+4:fitM+5);
- if('#'+clave(donde)!==(location.hash||'#mundo'))location.replace('#'+clave(donde))});
-addEventListener('hashchange',()=>{const d=leer();if(clave(d)!==clave(donde)||volando)viajar(d)});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&donde.n!=='mundo')ir(donde.n==='escena'?'zona-'+donde.z.id:'mundo')});
-const cambiar=d=>{sesion=Math.min(SESION_MAX,Math.max(1,sesion+d));if(donde.m&&donde.m.desde>sesion)ir('zona-'+donde.z.id);textos();marcas();mirar()};
-$('#menos').onclick=()=>cambiar(-1);$('#mas').onclick=()=>cambiar(1);
-textos();const inicio=leer();map.setView(ll(500,500),-1,{animate:false});
-function ajustar(d){map.invalidateSize({animate:false});map.setMinZoom(-4);medir();viajar(d,true);map.setMinZoom(fitM-.2);map.setMaxBounds(MUNDO.pad(.35))}
-ajustar(inicio);marcas();
-let tam=innerWidth+'x'+innerHeight;addEventListener('resize',()=>{const t=innerWidth+'x'+innerHeight;if(t!==tam){tam=t;ajustar(donde)}});
-}</script></body></html>
+<div id="aviso" class="caja" role="status" hidden>Toca el mapa para poner tu marcador.<button id="cancelar">Cancelar</button></div>
+<button id="menu" aria-controls="panel" aria-label="Abrir o cerrar el panel"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="2"><path d="M0 2h20M0 8h20M0 14h20"/></svg></button>
+<aside id="panel" aria-label="Panel del mapa">
+<header><b>Nostos</b><p>Las Mil Mareas</p><svg viewBox="0 0 330 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14q27-16 55 0t55 0 55 0 55 0 55 0 55 0V26H0z" fill="#2f7888"/><path d="M0 20q27-12 55 0t55 0 55 0 55 0 55 0 55 0V26H0z" fill="#4794a1"/></svg></header>
+<section><input type="search" id="buscar" placeholder="Buscar un lugar" aria-label="Buscar un lugar" autocomplete="off"><div id="hallados"></div></section>
+<section><h2>Mostrar en el mapa</h2><div class="dos"><button id="todo">Mostrar todo</button><button id="nada">Ocultar todo</button></div><div id="cats" style="margin-top:8px"></div></section>
+<section><h2>Misiones completadas</h2><div id="avance"></div></section>
+<section><h2>Mis marcadores</h2><div id="mios"></div><button id="nuevo">Añadir marcador</button></section>
+<section id="dm" hidden><h2>Prueba del DM</h2><div id="ses"><button id="menos" aria-label="Sesión anterior">−</button><output></output><button id="mas" aria-label="Sesión siguiente">+</button></div></section>
+<section><p style="margin:0;font-size:14px">Los lugares, rutas y misiones son de prueba. Tus marcadores y tu avance se guardan solo en este navegador.</p></section>
+</aside>
+<script src="leaflet.js"></script><script src="datos.js?v=3"></script><script src="costas.js"></script><script src="terreno.js"></script><script src="mapa.js?v=3"></script>
+</body></html>
