@@ -21,4 +21,4 @@ with Pool(2) as p:
     for n,niv in p.imap_unordered(corta,sys.argv[2:]):M[n]=niv
 M=dict(sorted(M.items()))
 v=int(re.search(r'v=(\d+)',open(man).read())[1])+1 if os.path.exists(man) else 1
-open(man,'w').write('// Lo genera herramientas/cortar.py. Tamaños disponibles de cada mapa (0 = mundo, 1 a 9 = regiones). v='+str(v)+'\nconst MOSAICO='+json.dumps(M)+';\nconst MOSAICO_V='+str(v)+';\n')
+open(man,'w').write('// Lo genera herramientas/cortar.py. Tamaños disponibles de cada mapa (0 = mundo, 1 a 9 = regiones). v='+str(v)+'\nconst MOSAICO='+json.dumps(M)+';\nconst MOSAICO_V='+str(v)+';\n// Recuadros con más detalle dentro de una región: región, esquina (x,y) y lado en el lienzo de 1000 x 1000.\nconst DETALLES={"4a":{"region":4,"caja":[532.7941,395.7454,9.2625]}};\n')

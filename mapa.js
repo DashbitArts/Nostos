@@ -40,21 +40,23 @@ const ruta=(n,a)=>'mapas/'+n+'/'+a+'.webp?v='+MOSAICO_V;
 const listas=new Map();
 function precarga(n){if(!listas.has(n))listas.set(n,new Promise(f=>{const i=new Image();i.onload=()=>i.decode?i.decode().then(f,f):f();i.onerror=()=>{listas.delete(n);f()};i.src=ruta(n,'base')}));return listas.get(n)}
 // Trozos visibles de un mapa en el tamaño adecuado; vacío si basta con la imagen base
-function trozos(n,z,v){const[x0,y0,l]=cuadro(z),falta=Math.pow(2,map.getZoom())*l*Math.min(devicePixelRatio||1,2),r=[];if(falta<=1100)return r;
+function trozos(n,q,v,tapa){const[x0,y0,l]=q,falta=Math.pow(2,map.getZoom())*l*Math.min(devicePixelRatio||1,2),r=[];if(falta<=1100)return r;
  const t=[...MOSAICO[n]].sort((a,b)=>a-b).find(t=>t>=falta*.8)||Math.max(...MOSAICO[n]),u=l*TROZO/t,k=Math.ceil(t/TROZO),lim=q=>Math.max(0,Math.min(k-1,Math.floor(q)));
  const a=v.getWest(),b=v.getEast(),c=-v.getNorth(),d=-v.getSouth();if(b<x0||a>x0+l||d<y0||c>y0+l)return r;
  for(let j=lim((c-y0)/u);j<=lim((d-y0)/u);j++)for(let i=lim((a-x0)/u);i<=lim((b-x0)/u);i++){const w=Math.min(u,l-i*u),h=Math.min(u,l-j*u),X=x0+i*u,Y=y0+j*u;
-  if(!z&&donde.z){const[p,q,m]=cuadro(donde.z);if(X>=p&&Y>=q&&X+w<=p+m&&Y+h<=q+m)continue}
+  if(tapa){const[p,q,m]=tapa;if(X>=p&&Y>=q&&X+w<=p+m&&Y+h<=q+m)continue}
   r.push([t+'_'+i+'_'+j,caja(X,Y,w,h)])}return r}
 function pintar(){const v=map.getBounds().pad(.15),quiero=new Map(),z=donde.z,base=(n,q,o)=>{const[x,y,l]=cuadro(q);quiero.set(n+'/base',[ruta(n,'base'),caja(x,y,l,l),o])};
- base(0,null,1);for(const[a,b]of trozos(0,null,v))quiero.set('0/'+a,[ruta(0,a),b,2]);
- if(z){base(z.id,z,3);for(const[a,b]of trozos(z.id,z,v))quiero.set(z.id+'/'+a,[ruta(z.id,a),b,4])}
+ base(0,null,1);const det=z?Object.entries(DETALLES).filter(([,d])=>d.region===z.id):[];
+ for(const[a,b]of trozos(0,cuadro(),v,z&&cuadro(z)))quiero.set('0/'+a,[ruta(0,a),b,2]);
+ if(z){base(z.id,z,3);for(const[a,b]of trozos(z.id,cuadro(z),v,det[0]&&det[0][1].caja))quiero.set(z.id+'/'+a,[ruta(z.id,a),b,4]);
+  for(const[n,{caja:[x,y,l]}]of det){quiero.set(z.id+'/'+n+'/base',[ruta(n,'base'),caja(x,y,l,l),5]);for(const[a,b]of trozos(n,[x,y,l],v))quiero.set(z.id+'/'+n+'/'+a,[ruta(n,a),b,6])}}
  let faltan=0;const limpia=()=>{if(faltan>0||pintar.v!==quiero)return;for(const[k,c]of puestas)if(!quiero.has(k)){c.remove();puestas.delete(k)}};pintar.v=quiero;
  // Al cambiar de vista se quita enseguida la región anterior; dentro de una vista se espera a que lo nuevo cargue.
  for(const[k,c]of puestas)if(!k.startsWith('0/')&&!(z&&k.startsWith(z.id+'/'))){c.remove();puestas.delete(k)}
  for(const[k,[u,b,o]]of quiero)if(!puestas.has(k)){faltan++;const c=L.imageOverlay(u,b,{pane:'tilePane',zIndex:o}),ya=()=>{faltan--;limpia()};c.on('load',ya).on('error',()=>{puestas.delete(k);c.remove();ya()});puestas.set(k,c);c.addTo(map)}
  limpia();hoja=true;document.body.classList.toggle('en-zona',!!z)}
-map.on('moveend',()=>{if(hoja&&!turnoActivo){pintar();acomodar()}});
+map.on('moveend',()=>{if(hoja&&!turnoActivo){pintar();tope();acomodar()}});
 let turnoActivo=false;
 // --- Viajes entre vistas ---
 const clave=d=>d.z?'zona-'+d.z.id:'mundo';
@@ -64,7 +66,10 @@ function leer(){const h=location.hash.match(/^#(zona|mision)-(\d+)$/);if(!h)retu
 function ir(h){if(location.hash==='#'+h)seguir();else location.hash=h}
 function seguir(){const d=leer();if(!d.m)cerrarFicha();if(clave(d)===clave(donde)&&!turnoActivo){if(d.m)abrirFicha(d.m)}else viajar(d,()=>{if(d.m)abrirFicha(d.m)})}
 function libre(){map.setMaxBounds(null);map.setMinZoom(-4);map.setMaxZoom(12)}
-function limites(zoom){map.setMinZoom(zoom);map.setMaxZoom(Math.max(zoom+1.2,Math.log2(Math.max(...MOSAICO[donde.z?donde.z.id:0])/cuadro(donde.z)[2])-.2));map.setMaxBounds(map.getBounds().pad(.22))}
+// Hasta dónde se puede acercar: justo lo que da la imagen. Sobre un recuadro de detalle (una ciudad), más.
+function tope(){const z=donde.z,c=map.getCenter(),x=c.lng,y=-c.lat,max=n=>Math.max(...MOSAICO[n]),d=z&&Object.entries(DETALLES).find(([,d])=>d.region===z.id&&x>d.caja[0]&&y>d.caja[1]&&x<d.caja[0]+d.caja[2]&&y<d.caja[1]+d.caja[2]);
+ const t=d?Math.log2(max(d[0])/d[1].caja[2])+.1:Math.log2(max(z?z.id:0)/cuadro(z)[2])-.2;map.options.maxZoom=Math.max(t,map.options.minZoom+1.2,map.getZoom());map.fire('zoomlevelschange')}
+function limites(zoom){map.setMinZoom(zoom);tope();map.setMaxBounds(map.getBounds().pad(.22))}
 function llegar(d){donde={n:d.z?'zona':'mundo',z:d.z};textos();return encuadre(d.z?d.z.caja:MUNDO)}
 function viajar(d,fin){const yo=++turno;map._stop();map.closePopup();libre();turnoActivo=true;
  if(quieto||!hoja){const q=llegar(d);map.setView(q.center,q.zoom,{animate:false});turnoActivo=false;pintar();limites(q.zoom);marcas();return fin&&fin()}
