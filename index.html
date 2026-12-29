@@ -4,7 +4,7 @@
 <meta name="claude:search" content="Mapa interactivo en desarrollo de un mundo oceánico de fantasía para una campaña de rol. Al tocar una región del planeta se abre su mapa, y cada misión tiene una ficha con resumen, dificultad, recompensa e imágenes. Un panel lateral permite buscar lugares, filtrar por categoría, poner marcadores propios y anotar misiones completadas. Planeta en forma de disco pintado como una imagen de satélite, parecido a los mapas de videojuegos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="estilo.css?v=10"></head><body>
+<link rel="stylesheet" href="estilo.css?v=11"></head><body>
 <div id="map"></div><div id="velo"></div>
 <button id="volver" hidden><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2L2 9l7 7M2 9h18"/></svg>Volver al mundo</button>
 <div id="pie" class="caja" aria-live="polite"><h1></h1><p></p><div id="lista"></div></div>
@@ -16,6 +16,7 @@
 <div id="ses"><button id="menos" aria-label="Sesión anterior">−</button><output></output><button id="mas" aria-label="Sesión siguiente">+</button></div>
 <div id="herramientas" hidden>
 <p>Arrastra un punto para moverlo. Tócalo para cambiar su nombre, tipo, sesión o descripción.</p>
+<p><b>Zonas</b> (viendo el mundo): arrastra el nombre o el número para moverlos. El recuadro amarillo es lo que se toca para entrar y lo que se ve al abrirla: muévelo con ✥ y cambia su tamaño con ⤡.</p>
 <h3>Añadir</h3><div class="dos" id="anadir"></div>
 <details><summary>Nombres de las regiones</summary><div id="regiones"></div></details>
 <div class="campo"><label for="sesion-jugadores">Sesión que ven los jugadores</label><input type="number" id="sesion-jugadores" min="1" max="60"></div>
@@ -32,5 +33,5 @@
 <section><p style="margin:0;font-size:14px">Los lugares, rutas y misiones son de prueba. Tus marcadores y tu avance se guardan solo en este navegador.</p></section>
 </aside>
 <dialog id="ficha" aria-label="Ficha de la misión"><button id="cerrar"><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2L2 9l7 7M2 9h18"/></svg><span></span></button><div id="contenido"></div></dialog>
-<script src="leaflet.js"></script><script src="datos.js?v=10"></script><script src="costas.js?v=10"></script><script src="mosaico.js?v=10"></script><script src="mapa.js?v=10"></script>
+<script src="leaflet.js"></script><script src="datos.js?v=11"></script><script src="costas.js?v=11"></script><script src="mosaico.js?v=11"></script><script src="mapa.js?v=11"></script>
 </body></html>

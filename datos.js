@@ -30,7 +30,6 @@ const MISIONES=[
  {"id":14,"nombre":"Misión de prueba 14","desde":10,"x":665.36,"y":829.78,"nota":"Resumen de prueba. Aquí irá, a grandes rasgos, qué pide la misión, quién la encarga y qué se sabe del lugar, sin revelar más de la cuenta.","dificultad":2,"recompensa":"700 monedas de oro (de prueba)"}
 ];
 const LUGARES=[
- {"id":"conclave","tipo":"capital","nombre":"La Marina del Saldo","x":537.159,"y":400.051,"nota":"Sede neutral de las seis naciones: una Asamblea circular de piedra blanca y bronce, con muelles concéntricos y faros de cristal arcano."},
  {"id":"altos-amalfira","tipo":"pueblo","nombre":"Altos de Amalfira","x":539.46,"y":396.42},
  {"id":"valle-bancos","tipo":"pueblo","nombre":"Valle de los Bancos","x":537.722,"y":398.977},
  {"id":"bastion-arbitral","tipo":"fuerte","nombre":"Bastión Arbitral","x":543.681,"y":403.501},
