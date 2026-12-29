@@ -50,7 +50,7 @@ function pintar(){const v=map.getBounds().pad(.15),quiero=new Map(),z=donde.z,ba
  base(0,null,1);const det=z?Object.entries(DETALLES).filter(([,d])=>d.region===z.id):[];
  for(const[a,b]of trozos(0,cuadro(),v,z&&cuadro(z)))quiero.set('0/'+a,[ruta(0,a),b,2]);
  if(z){base(z.id,z,3);for(const[a,b]of trozos(z.id,cuadro(z),v,det[0]&&det[0][1].caja))quiero.set(z.id+'/'+a,[ruta(z.id,a),b,4]);
-  for(const[n,{caja:[x,y,l]}]of det){quiero.set(z.id+'/'+n+'/base',[ruta(n,'base'),caja(x,y,l,l),5]);for(const[a,b]of trozos(n,[x,y,l],v))quiero.set(z.id+'/'+n+'/'+a,[ruta(n,a),b,6])}}
+  det.forEach(([n,{caja:c}],i)=>{quiero.set(z.id+'/'+n+'/base',[ruta(n,'base'),caja(c[0],c[1],c[2],c[2]),5+i*2]);for(const[a,b]of trozos(n,c,v,det[i+1]&&det[i+1][1].caja))quiero.set(z.id+'/'+n+'/'+a,[ruta(n,a),b,6+i*2])})}
  let faltan=0;const limpia=()=>{if(faltan>0||pintar.v!==quiero)return;for(const[k,c]of puestas)if(!quiero.has(k)){c.remove();puestas.delete(k)}};pintar.v=quiero;
  // Al cambiar de vista se quita enseguida la región anterior; dentro de una vista se espera a que lo nuevo cargue.
  for(const[k,c]of puestas)if(!k.startsWith('0/')&&!(z&&k.startsWith(z.id+'/'))){c.remove();puestas.delete(k)}
@@ -67,7 +67,7 @@ function ir(h){if(location.hash==='#'+h)seguir();else location.hash=h}
 function seguir(){const d=leer();if(!d.m)cerrarFicha();if(clave(d)===clave(donde)&&!turnoActivo){if(d.m)abrirFicha(d.m)}else viajar(d,()=>{if(d.m)abrirFicha(d.m)})}
 function libre(){map.setMaxBounds(null);map.setMinZoom(-4);map.setMaxZoom(12)}
 // Hasta dónde se puede acercar: justo lo que da la imagen. Sobre un recuadro de detalle (una ciudad), más.
-function tope(){const z=donde.z,c=map.getCenter(),x=c.lng,y=-c.lat,max=n=>Math.max(...MOSAICO[n]),d=z&&Object.entries(DETALLES).find(([,d])=>d.region===z.id&&x>d.caja[0]&&y>d.caja[1]&&x<d.caja[0]+d.caja[2]&&y<d.caja[1]+d.caja[2]);
+function tope(){const z=donde.z,c=map.getCenter(),x=c.lng,y=-c.lat,max=n=>Math.max(...MOSAICO[n]),d=z&&Object.entries(DETALLES).reverse().find(([,d])=>d.region===z.id&&x>d.caja[0]&&y>d.caja[1]&&x<d.caja[0]+d.caja[2]&&y<d.caja[1]+d.caja[2]);
  const t=d?Math.log2(max(d[0])/d[1].caja[2])+.1:Math.log2(max(z?z.id:0)/cuadro(z)[2])-.2;map.options.maxZoom=Math.max(t,map.options.minZoom+1.2,map.getZoom());map.fire('zoomlevelschange')}
 function limites(zoom){map.setMinZoom(zoom);tope();map.setMaxBounds(map.getBounds().pad(.22))}
 function llegar(d){donde={n:d.z?'zona':'mundo',z:d.z};textos();return encuadre(d.z?d.z.caja:MUNDO)}
