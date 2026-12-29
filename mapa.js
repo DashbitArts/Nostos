@@ -10,10 +10,10 @@ function ubicar(m){m.z=zonaMas(m.x,m.y)}
 const esDM=new URLSearchParams(location.search).has('dm'),BORRADOR='nostos-borrador',SESION_MAX=60;
 let inicial=SESION_INICIAL,editando=false,zonasOn=false,aviso='';
 const toma=(o,c)=>Object.fromEntries(c.filter(k=>o[k]!==undefined&&o[k]!=='').map(k=>[k,o[k]]));
-const estado=()=>({sesion:inicial,zonas:ZONAS.map(o=>toma(o,['id','nombre','x','y','w','h','nx','ny','mx','my'])),misiones:MISIONES.map(o=>toma(o,['id','nombre','desde','x','y','nota','dificultad','recompensa','mapa','arte'])),
+const estado=()=>({sesion:inicial,zonas:ZONAS.map(o=>toma(o,['id','nombre','x','y','w','h','nx','ny'])),misiones:MISIONES.map(o=>toma(o,['id','nombre','principal','desde','x','y','nota','dificultad','recompensa','mapa','arte'])),
  lugares:LUGARES.map(o=>toma(o,['id','tipo','nombre','x','y','desde','nota'])),rutas:RUTAS.map(o=>toma(o,['id','nombre','puntos','desde','nota']))});
 const publicado=JSON.stringify(estado());
-function aplicar(e){inicial=e.sesion;e.zonas.forEach(q=>{const z=ZONAS.find(z=>z.id===q.id);if(z){for(const k of['nombre','x','y','w','h'])if(q[k]!==undefined)z[k]=q[k];for(const k of['nx','ny','mx','my'])if(q[k]===undefined)delete z[k];else z[k]=q[k];encajar(z)}});
+function aplicar(e){inicial=e.sesion;e.zonas.forEach(q=>{const z=ZONAS.find(z=>z.id===q.id);if(z){for(const k of['nombre','x','y','w','h'])if(q[k]!==undefined)z[k]=q[k];for(const k of['nx','ny'])if(q[k]===undefined)delete z[k];else z[k]=q[k];encajar(z)}});
  MISIONES.splice(0,MISIONES.length,...e.misiones);LUGARES.splice(0,LUGARES.length,...e.lugares);RUTAS.splice(0,RUTAS.length,...e.rutas);MISIONES.forEach(ubicar)}
 if(esDM)try{const b=JSON.parse(localStorage.getItem(BORRADOR));if(b){if(JSON.stringify(b.datos)===publicado)localStorage.removeItem(BORRADOR);
  else{aplicar(b.datos);editando=true;if(b.base!==publicado)aviso='La página publicada cambió después de empezar este borrador. Si lo copias, reemplazará esos cambios.'}}}catch{}
@@ -32,7 +32,10 @@ try{mio={...mio,...JSON.parse(localStorage.getItem(CLAVE)||'{}')}}catch{}
 const guardar=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(mio))}catch{}};
 const ve=c=>!mio.ocultas.includes(c),hecha=m=>mio.hechas.includes(m.id);
 const aLaVista=o=>editando||!o.desde||o.desde<=sesion;
-const abiertas=z=>MISIONES.filter(m=>m.z===z&&aLaVista(m));
+// Dos clases de misión: secundarias (en el orden que quieran) y la principal, que cierra la sesión.
+const claseM=m=>m.principal?'principal':'mision',porOrden=(a,b)=>(a.desde||1)-(b.desde||1)||!!a.principal-!!b.principal;
+const abiertas=z=>MISIONES.filter(m=>m.z===z&&aLaVista(m)).sort(porOrden);
+const deSesion=m=>MISIONES.filter(q=>(q.desde||1)===(m.desde||1));
 // --- El fondo: los mapas pintados, cortados en trozos. Solo se carga lo que se ve, al tamaño que pide la pantalla ---
 let hoja=null;const puestas=new Map(),TROZO=512;
 const cuadro=z=>{if(!z)return[0,0,1000];const[x,y,w,h]=MARCOS[z.id],l=Math.max(w,h)*1.3;return[x+w/2-l/2,y+h/2-l/2,l]};
@@ -93,9 +96,10 @@ const TIPOS={
  templo:['Templo','Templos','#31508a',19,'M10 1l9 6v2H1V7zM3 10h2v6H3zM7 10h2v6H7zM11 10h2v6h-2zM15 10h2v6h-2zM1 17h18v2H1z'],
  peligro:['Peligro','Peligros','#8f1239',19,'M10 1l9.5 17.5H.5zM9 7v6h2V7zM9 14.5v2h2v-2z']};
 const simbolo=(t,k=1)=>{const[, ,c,n,d]=TIPOS[t];return'<svg class="sim" viewBox="-1.5 -1.5 23 23" width="'+n*k+'" height="'+n*k+'" aria-hidden="true"><path d="'+d+'" fill="'+c+'" fill-rule="evenodd" stroke="'+(c==='#fff3d6'?'#142029':'#fff')+'" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/></svg>'};
-const CATS=()=>[['mision','Misiones'],...Object.entries(TIPOS).filter(([t])=>LUGARES.some(l=>l.tipo===t&&aLaVista(l))).map(([t,q])=>[t,q[1]]),['ruta','Rutas marítimas'],['mio','Mis marcadores']];
-const UNO={...Object.fromEntries(Object.entries(TIPOS).map(([t,q])=>[t,q[0]])),ruta:'Ruta marítima',mio:'Mi marcador',zona:'Región',mision:'Misión'};
-const dibujo=t=>TIPOS[t]?simbolo(t,.9):'<i class="p p-'+t+'"></i>';
+const CATS=()=>[['mision','Misiones secundarias'],['principal','Misiones principales'],...Object.entries(TIPOS).filter(([t])=>LUGARES.some(l=>l.tipo===t&&aLaVista(l))).map(([t,q])=>[t,q[1]]),['ruta','Rutas marítimas'],['mio','Mis marcadores']];
+const UNO={...Object.fromEntries(Object.entries(TIPOS).map(([t,q])=>[t,q[0]])),ruta:'Ruta marítima',mio:'Mi marcador',zona:'Región',mision:'Misión secundaria',principal:'Misión principal'};
+const ESTRELLA='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L10 15.100 4.700 18l1.100-6L1.400 7.800l6-.8z" fill="#fff"/></svg>';
+const dibujo=t=>TIPOS[t]?simbolo(t,.9):'<i class="p p-'+t+'">'+(t==='principal'?ESTRELLA:'')+'</i>';
 const zonaDe=l=>ZONAS.find(z=>z.caja.contains(ll(l.x,l.y)));
 const icono=(t,c='')=>L.divIcon({className:'lugar'+c,html:dibujo(t),iconSize:[30,30]});
 function ficha(l,t){const d=crea('div',undefined,'pop'),z=l.puntos?null:zonaDe(l);d.append(crea('h3',l.nombre),crea('p',UNO[t]+(z?' · '+z.nombre:'')));if(l.nota)d.append(crea('p',l.nota));if(z&&!donde.z)d.append(boton('Ir a '+z.nombre,()=>ir('zona-'+z.id)));return d}
@@ -123,16 +127,15 @@ function verLugares(){for(const l of LUGARES)pon(l.mk,ve(l.tipo)&&aLaVista(l)&&(
 const regla=document.createElement('canvas').getContext('2d');
 function acomodar(){const tam=map.getSize(),cajas=[],en=(x,y,w,h)=>({x,y,w,h}),choca=a=>cajas.reduce((n,b)=>n+Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)),0);
  const P=o=>map.latLngToContainerPoint(o.mk.getLatLng()),hay=o=>o.mk&&map.hasLayer(o.mk),lug=LUGARES.filter(hay),mis=donde.z||editando?MISIONES.filter(hay):[],k=donde.z?1:.78;
- for(const l of lug){const p=P(l),n=TIPOS[l.tipo][3]*k;cajas.push(en(p.x-n/2,p.y-n/2,n,n))}for(const m of mis){const p=P(m);cajas.push(en(p.x-7,p.y-7,14,14))}
- marcasG.eachLayer(m=>{if(m.tope){const p=map.latLngToContainerPoint(m.getLatLng());cajas.push(en(p.x-15,p.y-15,30,30))}});
+ for(const l of lug){const p=P(l),n=TIPOS[l.tipo][3]*k;cajas.push(en(p.x-n/2,p.y-n/2,n,n))}for(const m of mis){const p=P(m);const g=m.principal?12:7;cajas.push(en(p.x-g,p.y-g,g*2,g*2))}
  // Nombres de continentes, solo desde fuera: debajo de sus tierras
- marcasG.eachLayer(m=>{if(!m.region)return;const p=map.latLngToContainerPoint(m.getLatLng());regla.font='italic 600 17px Georgia,serif';const w=regla.measureText(m.region).width+m.region.length*1.5;let mejor=[1e9,0];
-  for(const dy of m.fijo?[0]:[12,26,40,-2]){const c=choca(en(p.x-w/2,p.y+dy-10,w,20));if(c<mejor[0])mejor=[c,dy];if(!c)break}
-  cajas.push(en(p.x-w/2,p.y+mejor[1]-10,w,20));m.dy=mejor[1];const e=m.getElement();if(e)e.firstChild.style.transform='translate(-50%,-50%) translateY('+mejor[1]+'px)'});
+ marcasG.eachLayer(m=>{if(!m.region)return;const p=map.latLngToContainerPoint(m.getLatLng());regla.font='italic 600 17px Georgia,serif';const w=regla.measureText(m.region).width+m.region.length*1.5,ex=m.alerta?16:0;let mejor=[1e9,0];
+  for(const dy of m.fijo?[0]:[12,26,40,-2]){const c=choca(en(p.x-w/2,p.y+dy-10-ex,w+ex,20+ex));if(c<mejor[0])mejor=[c,dy];if(!c)break}
+  cajas.push(en(p.x-w/2,p.y+mejor[1]-10-ex,w+ex,20+ex));m.dy=mejor[1];const e=m.getElement();if(e)e.firstChild.style.transform='translate(-50%,-50%) translateY('+mejor[1]+'px)'});
  const lista=[...lug.filter(l=>l.tipo==='capital').map(l=>[l,'lbl lbl-capital',16]),...mis.filter(()=>donde.z).map(m=>[m,'lbl lbl-mision',15]),...(donde.z?lug.filter(l=>l.tipo!=='capital').map(l=>[l,'lbl lbl-menor',14]):[])];
  const con=new Set(lista.map(q=>q[0]));for(const o of[...lug,...mis])if(!con.has(o))o.mk.unbindTooltip();
  for(const[o,clase,px]of lista){const p=P(o);if(p.x<-300||p.y<-100||p.x>tam.x+300||p.y>tam.y+100){o.mk.unbindTooltip();continue}
-  regla.font='600 '+px+'px Georgia,serif';const w=regla.measureText(o.nombre).width+4,h=px+4,g=o.tipo?TIPOS[o.tipo][3]*k/2+3:10,op=[['right',g,0,p.x+g,p.y-h/2],['left',-g,0,p.x-g-w,p.y-h/2],['bottom',0,g-2,p.x-w/2,p.y+g-2],['top',0,2-g,p.x-w/2,p.y-g+2-h]];
+  regla.font='600 '+px+'px Georgia,serif';const w=regla.measureText(o.nombre).width+4,h=px+4,g=o.tipo?TIPOS[o.tipo][3]*k/2+3:o.principal?15:10,op=[['right',g,0,p.x+g,p.y-h/2],['left',-g,0,p.x-g-w,p.y-h/2],['bottom',0,g-2,p.x-w/2,p.y+g-2],['top',0,2-g,p.x-w/2,p.y-g+2-h]];
   let m=null;for(const q of op){const c=choca(en(q[3],q[4],w,h))+(q[3]<izq()||q[3]+w>tam.x?w*h:0);if(!m||c<m.c)m={c,q};if(!c)break}
   o.mk.unbindTooltip();if(m.c>w*h*.25&&clase==='lbl lbl-menor')continue;
   cajas.push(en(m.q[3],m.q[4],w,h));o.mk.bindTooltip(crea('span',o.nombre),{permanent:true,direction:m.q[0],offset:[m.q[1],m.q[2]],className:clase})}}
@@ -141,28 +144,28 @@ const pts=ZONAS.map(()=>[]);for(const q of COSTAS){let X=0,Y=0;const p=[];for(le
  const k=q.length/2,i=ZONAS.findIndex(z=>{const[a,b,c,d]=MARCOS[z.id];return X/k>=a&&X/k<=a+c&&Y/k>=b&&Y/k<=b+d});if(i>=0)pts[i].push(p)}
 const marcasG=L.layerGroup().addTo(map);
 function marcas(){marcasG.clearLayers();
- if(!donde.z)ZONAS.forEach((z,i)=>{const ez=editando&&zonasOn,n=ve('mision')&&(ez||!editando)?abiertas(z).filter(m=>!hecha(m)).length:0,fue=()=>{if(!colocando)ir('zona-'+z.id)},M=Math.max(56,z.w),N=Math.max(50,z.h);
-  const t=L.polygon(pts[i],{className:'tierra',interactive:false,color:'#fff',weight:1.5,opacity:0,fillColor:'#fff',fillOpacity:0,fillRule:'evenodd'}).addTo(marcasG);
-  L.rectangle(caja(cx(z)-M/2,cy(z)-N/2,M,N),{stroke:false,fillOpacity:0}).on('click',fue)
-   .on('mouseover',()=>t.setStyle({opacity:1,fillOpacity:.4})).on('mouseout',()=>t.setStyle({opacity:0,fillOpacity:0})).addTo(marcasG);
-  const fijo=z.nx!==undefined,rg=L.marker(fijo?ll(z.nx,z.ny):ll(cx(z),z.y+z.h-6),{icon:L.divIcon({className:'region',html:'<b></b>',iconSize:[0,0]}),interactive:ez,draggable:ez,keyboard:false,zIndexOffset:ez?950:-500});rg.region=z.nombre;rg.fijo=fijo;rg.addTo(marcasG);rg.getElement().firstChild.textContent=z.nombre;
-  if(n||ez){const nm=L.marker(z.mx!==undefined?ll(z.mx,z.my):ll(cx(z),cy(z)-N/2),{icon:L.divIcon({className:'num'+(n?'':' vacio'),html:'<b>'+n+'</b>',iconSize:[44,44]}),zIndexOffset:900,draggable:ez,title:z.nombre+': misiones disponibles, '+n});nm.tope=true;nm.addTo(marcasG);if(ez)moverZona(nm,z,'m');else nm.on('click',fue)}
-  if(ez){moverZona(rg,z,'n');marco(z)}});
- if((donde.z||editando&&!zonasOn)&&ve('mision'))for(const m of donde.z?abiertas(donde.z):MISIONES){
-  const mk=m.mk=L.marker(ll(m.x,m.y),{icon:L.divIcon({className:'pin'+(hecha(m)?' hecha':'')+futuro(m),html:'<i></i>',iconSize:[44,44]}),title:m.nombre,draggable:editando,zIndexOffset:800});
+ if(!donde.z)ZONAS.forEach((z,i)=>{const ez=editando&&zonasOn,n=editando?0:abiertas(z).filter(m=>!hecha(m)&&ve(claseM(m))).length,fue=()=>{if(!colocando)ir('zona-'+z.id)},M=Math.max(56,z.w),N=Math.max(50,z.h);
+  const t=L.polygon(pts[i],{className:'tierra',interactive:false,color:'#fff',weight:1.5,opacity:0,fillColor:'#fff',fillOpacity:0,fillRule:'evenodd'}).addTo(marcasG),luz=m=>m.on('mouseover',()=>t.setStyle({opacity:1,fillOpacity:.4})).on('mouseout',()=>t.setStyle({opacity:0,fillOpacity:0}));
+  luz(L.rectangle(caja(cx(z)-M/2,cy(z)-N/2,M,N),{stroke:false,fillOpacity:0}).on('click',fue)).addTo(marcasG);
+  // El nombre de la región; si tiene misiones pendientes lleva un rombo con el número en la esquina
+  const fijo=z.nx!==undefined,rg=L.marker(fijo?ll(z.nx,z.ny):ll(cx(z),z.y+z.h-6),{icon:L.divIcon({className:'region',html:'<b></b>',iconSize:[0,0]}),draggable:ez,keyboard:false,zIndexOffset:ez?950:-500});rg.region=z.nombre;rg.fijo=fijo;rg.alerta=n;rg.addTo(marcasG);
+  const e=rg.getElement().firstChild;e.textContent=z.nombre;if(n){const a=crea('em',undefined,'alerta');a.append(crea('span',n));a.title=n===1?'1 misión pendiente':n+' misiones pendientes';e.append(a)}
+  if(ez){moverZona(rg,z);marco(z)}else luz(rg.on('click',fue))});
+ if((donde.z||editando&&!zonasOn))for(const m of donde.z?abiertas(donde.z):MISIONES){if(!ve(claseM(m)))continue;
+  const mk=m.mk=L.marker(ll(m.x,m.y),{icon:L.divIcon({className:'pin'+(m.principal?' pin-principal':'')+(hecha(m)?' hecha':'')+futuro(m),html:'<i>'+(m.principal?ESTRELLA:'')+'</i>',iconSize:[44,44]}),title:m.nombre+' ('+(m.principal?'principal':'secundaria')+')',draggable:editando,zIndexOffset:m.principal?850:800});
   if(editando)editable(mk,m,'mision');else mk.on('click',()=>{if(!colocando)ir('mision-'+m.id)});mk.addTo(marcasG)}
  verLugares();acomodar()}
 // --- Mover zonas (solo en el editor, viendo el mundo) ---
 const red=v=>+v.toFixed(2);
-function moverZona(mk,z,k){mk.bindPopup(()=>fichaZona(z),abre).on('click',()=>{if(colocando)map.closePopup()})
- .on('dragend',()=>{let p=mk.getLatLng();if(mk.dy)p=map.containerPointToLatLng(map.latLngToContainerPoint(p).add([0,mk.dy]));z[k+'x']=red(p.lng);z[k+'y']=red(-p.lat);cambio();setTimeout(rehacer,0)})}
+function moverZona(mk,z){mk.bindPopup(()=>fichaZona(z),abre).on('click',()=>{if(colocando)map.closePopup()})
+ .on('dragend',()=>{let p=mk.getLatLng();if(mk.dy)p=map.containerPointToLatLng(map.latLngToContainerPoint(p).add([0,mk.dy]));z.nx=red(p.lng);z.ny=red(-p.lat);cambio();setTimeout(rehacer,0)})}
 function marco(z){const q=L.rectangle(z.caja,{color:'#ffd66b',weight:1.5,dashArray:'5 5',fill:false,interactive:false}).addTo(marcasG);
  const asa=(t,x,y,d)=>L.marker(ll(x,y),{icon:L.divIcon({className:'asa',html:'<b>'+d+'</b>',iconSize:[30,30]}),draggable:true,zIndexOffset:1000,title:t+' '+z.nombre}).addTo(marcasG),fin=()=>{for(const k of['x','y','w','h'])z[k]=red(z[k]);encajar(z);MISIONES.forEach(ubicar);cambio();setTimeout(rehacer,0)};
  const a=asa('Mover la zona',z.x,z.y,'✥'),b=asa('Cambiar el tamaño de la zona',z.x+z.w,z.y+z.h,'⤡');
  a.on('drag',()=>{const p=a.getLatLng();z.x=p.lng;z.y=-p.lat;q.setBounds(caja(z.x,z.y,z.w,z.h));b.setLatLng(ll(z.x+z.w,z.y+z.h))}).on('dragend',fin);
  b.on('drag',()=>{const p=b.getLatLng();z.w=Math.max(16,p.lng-z.x);z.h=Math.max(16,-p.lat-z.y);q.setBounds(caja(z.x,z.y,z.w,z.h))}).on('dragend',fin)}
 function fichaZona(z){const d=crea('div',undefined,'pop'),n=crea('input'),f=crea('div',undefined,'dos');d.onkeydown=e=>e.stopPropagation();n.value=z.nombre;n.maxLength=60;n.oninput=()=>{z.nombre=n.value.trim()||'Zona '+z.id;cambio('z'+z.id);nombresZonas()};
- f.append(boton('Entrar',()=>ir('zona-'+z.id)),boton('Restablecer',()=>{for(const k of['nx','ny','mx','my'])delete z[k];[z.x,z.y,z.w,z.h]=MARCOS[z.id];encajar(z);MISIONES.forEach(ubicar);map.closePopup();cambio();rehacer()}));d.append(campo('Nombre de la zona',n,'ed-zona'),f);return d}
+ f.append(boton('Entrar',()=>ir('zona-'+z.id)),boton('Restablecer',()=>{for(const k of['nx','ny'])delete z[k];[z.x,z.y,z.w,z.h]=MARCOS[z.id];encajar(z);MISIONES.forEach(ubicar);map.closePopup();cambio();rehacer()}));d.append(campo('Nombre de la zona',n,'ed-zona'),f);return d}
 // --- Ficha de misión ---
 const NIVEL=['Sin definir','Fácil','Media','Difícil','Mortal'];
 function figura(src,t,n){const f=crea('figure');if(src){const a=crea('a'),i=crea('img');a.href=i.src=src;a.target='_blank';a.rel='noopener';a.title='Ver más grande';i.alt=t+' de '+n;i.loading='lazy';a.append(i);f.append(a)}else f.append(crea('div','Imagen pendiente','hueco'));f.append(crea('figcaption',t));return f}
@@ -171,21 +174,23 @@ function abrirFicha(m){abierta=m;map.closePopup();const f=$('#ficha'),c=$('#cont
  d1.append(crea('dt','Dificultad'),dd);d2.append(crea('dt','Recompensa'),crea('dd',m.recompensa||'Sin definir'));dl.append(d1,d2);
  const g=crea('div',undefined,'imagenes');g.append(figura(m.arte,'Arte',m.nombre),figura(m.mapa,'Mapa',m.nombre));
  const b=boton('',()=>{mio.hechas=hecha(m)?mio.hechas.filter(i=>i!==m.id):[...mio.hechas,m.id];guardar();rotula();marcas();panel()}),rotula=()=>{b.textContent=hecha(m)?'Quitar de completadas':'Marcar como completada'};rotula();
- c.replaceChildren(crea('h1',m.nombre),dl,crea('p',m.nota||'Todavía no hay resumen para esta misión.','resumen'),g,b);if(!f.open)f.showModal();f.scrollTop=0;$('#cerrar').focus()}
+ const cl=crea('p',undefined,'clase');cl.innerHTML=dibujo(claseM(m));cl.append(UNO[claseM(m)]);
+ const faltan=m.principal?deSesion(m).filter(q=>!q.principal&&!hecha(q)).length:0,orden=crea('p',!m.principal?'Las secundarias se pueden hacer en cualquier orden.':faltan?'Se juega al final. Antes '+(faltan===1?'queda 1 misión secundaria':'quedan '+faltan+' misiones secundarias')+'.':'Se juega al final de la sesión.','orden');
+ c.replaceChildren(cl,crea('h1',m.nombre),orden,dl,crea('p',m.nota||'Todavía no hay resumen para esta misión.','resumen'),g,b);if(!f.open)f.showModal();f.scrollTop=0;$('#cerrar').focus()}
 function cerrarFicha(){abierta=null;const f=$('#ficha');if(f.open)f.close()}
 const salir=()=>{const m=abierta;cerrarFicha();if(m)ir('zona-'+m.z.id)};
 $('#cerrar').onclick=salir;$('#ficha').addEventListener('cancel',e=>{e.preventDefault();salir()});$('#ficha').onclick=e=>{if(e.target===$('#ficha'))salir()};
 // --- Textos ---
 function textos(){const z=donde.z,l=$('#lista');l.replaceChildren();$('#volver').hidden=!z;let t,p;
- if(!z){t='Elige una región';p='El número indica cuántas misiones hay.';l.append(...ZONAS.filter(z=>abiertas(z).length).map(z=>boton(z.nombre,()=>ir('zona-'+z.id))))}
- else{const q=abiertas(z);t=z.nombre;p=q.length?'Toca una misión para ver su ficha.':'No hay misiones disponibles aquí por ahora.';l.append(...q.map(m=>boton(m.nombre,()=>ir('mision-'+m.id))))}
+ if(!z){t='Elige una región';p='El rombo amarillo indica cuántas misiones hay.';l.append(...ZONAS.filter(z=>abiertas(z).length).map(z=>boton(z.nombre,()=>ir('zona-'+z.id))))}
+ else{const q=abiertas(z);t=z.nombre;p=q.length?'Toca una misión para ver su ficha.':'No hay misiones disponibles aquí por ahora.';l.append(...q.map(m=>{const b=boton('',()=>ir('mision-'+m.id));b.className='con-ico';b.innerHTML=dibujo(claseM(m));b.append(m.nombre);return b}))}
  $('#pie h1').textContent=t;$('#pie p').textContent=p;$('#ses output').textContent='Sesión '+sesion;$('#menos').disabled=sesion<=1;$('#mas').disabled=sesion>=SESION_MAX}
 $('#volver').onclick=()=>ir('mundo');
 addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.matches('input,textarea,select')||$('#ficha').open)return;if(colocando)return colocar(false);if(donde.z)ir('mundo')});
 const cambiar=d=>{sesion=Math.min(SESION_MAX,Math.max(1,sesion+d));textos();montar();marcas();panel();hallar()};
 $('#menos').onclick=()=>cambiar(-1);$('#mas').onclick=()=>cambiar(1);
 // --- Panel lateral ---
-function panel(){const v=MISIONES.filter(aLaVista),n={mision:v.length,ruta:RUTAS.filter(aLaVista).length,mio:mio.marcadores.length};
+function panel(){const v=MISIONES.filter(aLaVista),n={mision:v.filter(m=>!m.principal).length,principal:v.filter(m=>m.principal).length,ruta:RUTAS.filter(aLaVista).length,mio:mio.marcadores.length};
  for(const l of LUGARES)if(aLaVista(l))n[l.tipo]=(n[l.tipo]||0)+1;
  $('#cats').replaceChildren(...CATS().map(([c,t])=>{const b=crea('button',undefined,'cat'),i=crea('i',undefined,'ico');b.id='cat-'+c;i.innerHTML=dibujo(c);b.append(i,crea('span',t),crea('em',n[c]||0));b.setAttribute('aria-pressed',ve(c));
   b.onclick=()=>{filtrar(ve(c)?[...mio.ocultas,c]:mio.ocultas.filter(x=>x!==c));$('#cat-'+c).focus()};return b}));
@@ -193,15 +198,15 @@ function panel(){const v=MISIONES.filter(aLaVista),n={mision:v.length,ruta:RUTAS
  $('#avance').replaceChildren(crea('div',h+' de '+v.length+' disponibles'),b);
  $('#mios').replaceChildren(...(mio.marcadores.length?mio.marcadores.map(o=>fila(o,'mio')):[crea('p','Todavía no tienes ninguno.')]))}
 function filtrar(o){mio.ocultas=o;guardar();marcas();panel()}
-$('#todo').onclick=()=>filtrar([]);$('#nada').onclick=()=>filtrar(['mision','ruta','mio',...Object.keys(TIPOS)]);
+$('#todo').onclick=()=>filtrar([]);$('#nada').onclick=()=>filtrar(['mision','principal','ruta','mio',...Object.keys(TIPOS)]);
 function fila(o,t){const b=crea('button'),i=crea('i',undefined,'ico');if(t!=='zona')i.innerHTML=dibujo(t);b.append(i,crea('span',o.nombre));if(t!=='mio')b.append(crea('small',UNO[t]));b.onclick=()=>visitar(o,t);return b}
-function visitar(o,t){if(movil())abrir(false);if(t==='zona')return ir('zona-'+o.id);if(t==='mision')return ir('mision-'+o.id);
+function visitar(o,t){if(movil())abrir(false);if(t==='zona')return ir('zona-'+o.id);if(t==='mision'||t==='principal')return ir('mision-'+o.id);
  muestra(t);const z=zonaDe(o),mk=()=>t==='mio'?propios.get(o):o.mk,fin=()=>{const m=mk();if(m&&map.hasLayer(m))m.openPopup()};
  if(donde.z===z)return fin();history.pushState(null,'',z?'#zona-'+z.id:'#mundo');viajar(z?{n:'zona',z}:{n:'mundo'},fin)}
 const llano=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function hallar(){const q=llano($('#buscar').value.trim()),h=$('#hallados');if(!q)return h.replaceChildren();
  // Las misiones solo se encuentran estando dentro de su región, para no adelantar nada (el DM las encuentra siempre).
- const t=[...ZONAS.map(o=>[o,'zona']),...LUGARES.filter(aLaVista).map(o=>[o,o.tipo]),...(editando?MISIONES:donde.z?abiertas(donde.z):[]).map(o=>[o,'mision']),...mio.marcadores.map(o=>[o,'mio'])].filter(([o])=>llano(o.nombre).includes(q));
+ const t=[...ZONAS.map(o=>[o,'zona']),...LUGARES.filter(aLaVista).map(o=>[o,o.tipo]),...(editando?MISIONES:donde.z?abiertas(donde.z):[]).map(o=>[o,claseM(o)]),...mio.marcadores.map(o=>[o,'mio'])].filter(([o])=>llano(o.nombre).includes(q));
  h.replaceChildren(...(t.length?t.slice(0,8).map(a=>fila(...a)):[crea('p','No hay lugares con ese nombre.')]));if(t.length>8)h.append(crea('p','Y '+(t.length-8)+' más. Escribe algo más preciso.'))}
 $('#buscar').oninput=hallar;
 function abrir(si){document.body.classList.toggle('abierto',si);$('#menu').setAttribute('aria-expanded',si)}
@@ -209,7 +214,7 @@ $('#menu').onclick=()=>{abrir(!document.body.classList.contains('abierto'));if(!
 map.on('click',e=>{if(!colocando){if(movil())abrir(false);return}const x=+e.latlng.lng.toFixed(2),y=+(-e.latlng.lat).toFixed(2),t=colocando;
  if(t==='ruta')return punto(x,y);colocar(false);
  if(t==='mio'){const o={nombre:'Mi marcador '+(mio.marcadores.length+1),x,y};mio.marcadores.push(o);guardar();const mk=pinMio(o);muestra('mio');panel();mk.addTo(map).openPopup();return}
- muestra(t);let o;if(t==='mision'){o={id:Math.max(0,...MISIONES.map(m=>m.id))+1,nombre:'Misión nueva',desde:inicial,x,y};ubicar(o);MISIONES.push(o)}
+ muestra(t);let o;if(t==='mision'||t==='principal'){o={id:Math.max(0,...MISIONES.map(m=>m.id))+1,nombre:t==='principal'?'Misión principal nueva':'Misión secundaria nueva',desde:inicial,x,y};if(t==='principal')o.principal=true;ubicar(o);MISIONES.push(o)}
  else{o={id:nuevoId(),tipo:t,nombre:UNO[t]+(['tienda','capital','ciudad'].includes(t)?' nueva':' nuevo'),x,y};LUGARES.push(o)}
  cambio();rehacer();if(!map.hasLayer(o.mk))o.mk.addTo(map);o.mk.openPopup()});
 const nuevoId=()=>'n'+Date.now().toString(36);
@@ -233,7 +238,9 @@ function campo(t,e,id){const d=crea('div',undefined,'campo'),l=crea('label',t);e
 function formulario(o,t){const d=crea('div',undefined,'pop');d.onkeydown=e=>e.stopPropagation();
  const n=crea('input');n.value=o.nombre;n.maxLength=80;n.oninput=()=>{o.nombre=n.value.trim()||'Sin nombre';cambio('n'+t+o.id)};d.append(campo('Nombre',n,'ed-nombre'));
  if(!['mision','ruta'].includes(t)){const q=crea('select');for(const c of Object.keys(TIPOS)){const p=crea('option',UNO[c]);p.value=c;q.append(p)}q.value=o.tipo;q.onchange=()=>{o.tipo=q.value;muestra(o.tipo);cambio();rehacer();o.mk.addTo(map).openPopup()};d.append(campo('Tipo',q,'ed-tipo'))}
- const s=crea('input');s.type='number';s.min=1;s.max=SESION_MAX;s.value=o.desde||1;s.oninput=()=>{const v=Math.min(SESION_MAX,Math.max(1,parseInt(s.value)||1));if(v>1||t==='mision')o.desde=v;else delete o.desde;cambio('s'+t+o.id)};d.append(campo('Aparece desde la sesión',s,'ed-sesion'));
+ const cuenta=crea('p',undefined,'cuenta'),cuentaM=()=>{const q=deSesion(o),p=q.filter(m=>m.principal).length,c=q.length-p;cuenta.textContent='Sesión '+(o.desde||1)+': '+c+(c===1?' secundaria y ':' secundarias y ')+p+(p===1?' principal.':' principales.')};
+ if(t==='mision'){const q=crea('select');for(const[v,x]of[['','Secundaria'],['1','Principal (va al final)']]){const p=crea('option',x);p.value=v;q.append(p)}q.value=o.principal?'1':'';q.onchange=()=>{if(q.value)o.principal=true;else delete o.principal;muestra(claseM(o));cambio();rehacer();o.mk.openPopup()};d.append(campo('Clase de misión',q,'ed-clase'))}
+ const s=crea('input');s.type='number';s.min=1;s.max=SESION_MAX;s.value=o.desde||1;s.oninput=()=>{const v=Math.min(SESION_MAX,Math.max(1,parseInt(s.value)||1));if(v>1||t==='mision')o.desde=v;else delete o.desde;cambio('s'+t+o.id);if(t==='mision')cuentaM()};d.append(campo('Aparece desde la sesión',s,'ed-sesion'));if(t==='mision'){cuentaM();d.append(cuenta)}
  const a=crea('textarea');a.rows=2;a.maxLength=1500;a.value=o.nota||'';a.oninput=()=>{o.nota=a.value.trim()||undefined;cambio('a'+t+o.id)};d.append(campo(t==='mision'?'Resumen':'Descripción',a,'ed-nota'));
  if(t==='mision'){const k=crea('select');NIVEL.forEach((q,i)=>{const p=crea('option',q);p.value=i;k.append(p)});k.value=o.dificultad||0;k.onchange=()=>{o.dificultad=+k.value||undefined;cambio()};d.append(campo('Dificultad',k,'ed-dificultad'));
   for(const[c,q,h]of[['recompensa','Recompensa',''],['arte','Imagen de arte','imagenes/arte-1.jpg'],['mapa','Imagen del mapa','imagenes/mapa-1.jpg']]){const i=crea('input');i.value=o[c]||'';i.placeholder=h;i.maxLength=200;i.oninput=()=>{o[c]=i.value.trim()||undefined;cambio(c+o.id)};d.append(campo(q,i,'ed-'+c))}}
@@ -245,10 +252,10 @@ function editor(){const hay=previo!==publicado;$('#dm').hidden=!esDM;$('#editar'
  $('#deshacer').disabled=!historia.length;$('#descartar').disabled=$('#copiar').disabled=$('#bajar').disabled=!hay;$('#estado').textContent=aviso||(hay?'Tienes cambios sin publicar, guardados en este navegador.':'No hay cambios pendientes.');$('#sesion-jugadores').value=inicial;document.body.classList.toggle('editando',editando);document.body.classList.toggle('con-zonas',editando&&zonasOn);const sw=$('#mover-zonas');sw.setAttribute('aria-checked',zonasOn);$('#ayuda-zonas').hidden=!zonasOn}
 function nombresZonas(){$('#regiones').replaceChildren(...ZONAS.map(z=>{const i=crea('input');i.value=z.nombre;i.maxLength=60;i.oninput=()=>{z.nombre=i.value.trim()||'Zona '+z.id;cambio('z'+z.id)};return campo('Región '+z.id,i,'region-'+z.id)}))}
 $('#editar').onclick=()=>{editando=!editando;if(colocando)colocar(false);map.closePopup();if(!editando)sesion=inicial;rehacer();hallar()};
-$('#anadir').append(...['mision',...Object.keys(TIPOS),'ruta'].map(t=>{const b=crea('button');b.dataset.pon=t;b.innerHTML='<i class="ico">'+dibujo(t)+'</i>';b.append(t==='ruta'?'Ruta':UNO[t]);return b}));
+$('#anadir').append(...['mision','principal',...Object.keys(TIPOS),'ruta'].map(t=>{const b=crea('button');b.dataset.pon=t;b.innerHTML='<i class="ico">'+dibujo(t)+'</i>';b.append({ruta:'Ruta',mision:'Secundaria',principal:'Principal'}[t]||UNO[t]);return b}));
 for(const b of document.querySelectorAll('[data-pon]'))b.onclick=()=>{rehace=null;colocar(b.dataset.pon)};
 $('#mover-zonas').onclick=()=>{zonasOn=!zonasOn;map.closePopup();if(zonasOn&&donde.z)ir('mundo');rehacer()};
-$('#zonas-reset').onclick=()=>{for(const z of ZONAS){for(const k of['nx','ny','mx','my'])delete z[k];[z.x,z.y,z.w,z.h]=MARCOS[z.id];encajar(z)}MISIONES.forEach(ubicar);map.closePopup();cambio();rehacer()};
+$('#zonas-reset').onclick=()=>{for(const z of ZONAS){for(const k of['nx','ny'])delete z[k];[z.x,z.y,z.w,z.h]=MARCOS[z.id];encajar(z)}MISIONES.forEach(ubicar);map.closePopup();cambio();rehacer()};
 $('#terminar').onclick=terminar;$('#deshacer').onclick=()=>{if(historia.length)volver(historia.pop())};
 $('#descartar').onclick=()=>{historia.push(previo);aviso='';volver(publicado)};
 $('#vaciar').onclick=()=>{map.closePopup();MISIONES.length=LUGARES.length=RUTAS.length=0;cambio();rehacer()};
