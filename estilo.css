@@ -103,3 +103,11 @@ figure{margin:0}figure img,.hueco{display:block;width:100%;aspect-ratio:4/3;obje
 @media(max-width:760px){.republica b{font-size:13px;letter-spacing:1.5px}}
 .republica b{pointer-events:auto;cursor:pointer}.colocar .republica b{pointer-events:none}.actual,.actual:hover:enabled{background:#1b5163;color:#fff}
 .resumida .lugar:not(.lugar-capital) .sim{transform:scale(.68)}.resumida .lugar:not(.lugar-capital):hover .sim{transform:scale(1.1)}
+
+/* Capas y anomalías */
+#capas{right:10px;bottom:10px;display:flex;gap:4px;padding:4px}#capas button{border:0;font-weight:600}#capas [aria-pressed=true]{background:#1b5163;color:#fff}
+@media(max-width:760px){#capas{bottom:auto;top:64px;right:auto;left:10px}#capas button{padding:4px 10px;font-size:15px}.abierto #capas{visibility:hidden}}
+.anomalia{opacity:0!important;transition:opacity .5s}.anomalia.lista{opacity:1!important}
+.bajo-agua .region b{text-shadow:0 1px 3px #000,0 0 7px #000}
+.inter{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;padding:4px 0;font-weight:600}.inter i{flex:none;position:relative;width:46px;height:26px;border-radius:13px;background:#8a8a80;transition:background .15s}.inter i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.inter[aria-checked=true] i{background:#1b7a5a}.inter[aria-checked=true] i:after{transform:translateX(20px)}
+.fila-anom{display:grid;grid-template-columns:minmax(0,1fr) 50px;align-items:center;gap:8px;border-bottom:1px solid color-mix(in srgb,var(--borde) 45%,transparent)}.fila-anom button:first-child,#descubiertas button{border:0;text-align:left;padding:6px 4px;width:100%}
