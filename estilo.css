@@ -101,3 +101,5 @@ figure{margin:0}figure img,.hueco{display:block;width:100%;aspect-ratio:4/3;obje
 #lista .con-ico{display:flex;align-items:center;gap:8px}.con-ico .p{flex:none}.cuenta{margin:4px 0 8px!important;font-size:14px}
 .republica{background:none;border:0}.republica b{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#ffe9b0;font:700 17px Georgia,serif;letter-spacing:3px;text-transform:uppercase;text-shadow:0 1px 3px #06202b,0 0 7px #06202b}
 @media(max-width:760px){.republica b{font-size:13px;letter-spacing:1.5px}}
+.republica b{pointer-events:auto;cursor:pointer}.colocar .republica b{pointer-events:none}.actual,.actual:hover:enabled{background:#1b5163;color:#fff}
+.resumida .lugar:not(.lugar-capital) .sim{transform:scale(.68)}.resumida .lugar:not(.lugar-capital):hover .sim{transform:scale(1.1)}
