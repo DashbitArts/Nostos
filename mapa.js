@@ -33,14 +33,27 @@ const guardar=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(mio))}catch{}};
 const ve=c=>!mio.ocultas.includes(c),hecha=m=>mio.hechas.includes(m.id);
 const aLaVista=o=>editando||!o.desde||o.desde<=sesion;
 const abiertas=z=>MISIONES.filter(m=>m.z===z&&aLaVista(m));
-// --- El dibujo: una sola imagen a la vez, repintada al tamaño exacto de la pantalla para que siempre sea nítida ---
-let hoja=null;
-function pintar(){const foto=donde.z?donde.z.foto:FOTO_MUNDO,v=map.getBounds();let nueva;
- if(foto){if(hoja&&hoja.foto===foto)return;const z=donde.z,l=z?Math.max(z.w,z.h)*1.3:1000;nueva=L.imageOverlay(foto,z?caja(cx(z)-l/2,cy(z)-l/2,l,l):caja(0,0,1000,1000),{pane:'tilePane'});nueva.foto=foto}
- else{const q=v.pad(.35),x=q.getWest(),y=-q.getNorth(),an=q.getEast()-x,al=q.getNorth()-q.getSouth(),t=map.getSize();
-  let e=Math.min(devicePixelRatio||1,2)*1.7;e=Math.min(e,Math.sqrt(9e6/(t.x*t.y)));const W=Math.round(t.x*e),H=Math.round(t.y*e);
-  nueva=L.svgOverlay(Terreno.pintar(x,y,an,al,W,H,donde.z?Math.max(donde.z.w*.028,.8):5),q,{pane:'tilePane'})}
- nueva.addTo(map);if(hoja)hoja.remove();hoja=nueva;document.body.classList.toggle('en-zona',!!donde.z)}
+// --- El fondo: los mapas pintados, cortados en trozos. Solo se carga lo que se ve, al tamaño que pide la pantalla ---
+let hoja=null;const puestas=new Map(),TROZO=512;
+const cuadro=z=>{if(!z)return[0,0,1000];const l=Math.max(z.w,z.h)*1.3;return[cx(z)-l/2,cy(z)-l/2,l]};
+const ruta=(n,a)=>'mapas/'+n+'/'+a+'.webp?v='+MOSAICO_V;
+const listas=new Map();
+function precarga(n){if(!listas.has(n))listas.set(n,new Promise(f=>{const i=new Image();i.onload=()=>i.decode?i.decode().then(f,f):f();i.onerror=()=>{listas.delete(n);f()};i.src=ruta(n,'base')}));return listas.get(n)}
+// Trozos visibles de un mapa en el tamaño adecuado; vacío si basta con la imagen base
+function trozos(n,z,v){const[x0,y0,l]=cuadro(z),falta=Math.pow(2,map.getZoom())*l*Math.min(devicePixelRatio||1,2),r=[];if(falta<=1100)return r;
+ const t=[...MOSAICO[n]].sort((a,b)=>a-b).find(t=>t>=falta*.8)||Math.max(...MOSAICO[n]),u=l*TROZO/t,k=Math.ceil(t/TROZO),lim=q=>Math.max(0,Math.min(k-1,Math.floor(q)));
+ const a=v.getWest(),b=v.getEast(),c=-v.getNorth(),d=-v.getSouth();if(b<x0||a>x0+l||d<y0||c>y0+l)return r;
+ for(let j=lim((c-y0)/u);j<=lim((d-y0)/u);j++)for(let i=lim((a-x0)/u);i<=lim((b-x0)/u);i++){const w=Math.min(u,l-i*u),h=Math.min(u,l-j*u),X=x0+i*u,Y=y0+j*u;
+  if(!z&&donde.z){const[p,q,m]=cuadro(donde.z);if(X>=p&&Y>=q&&X+w<=p+m&&Y+h<=q+m)continue}
+  r.push([t+'_'+i+'_'+j,caja(X,Y,w,h)])}return r}
+function pintar(){const v=map.getBounds().pad(.15),quiero=new Map(),z=donde.z,base=(n,q,o)=>{const[x,y,l]=cuadro(q);quiero.set(n+'/base',[ruta(n,'base'),caja(x,y,l,l),o])};
+ base(0,null,1);for(const[a,b]of trozos(0,null,v))quiero.set('0/'+a,[ruta(0,a),b,2]);
+ if(z){base(z.id,z,3);for(const[a,b]of trozos(z.id,z,v))quiero.set(z.id+'/'+a,[ruta(z.id,a),b,4])}
+ let faltan=0;const limpia=()=>{if(faltan>0||pintar.v!==quiero)return;for(const[k,c]of puestas)if(!quiero.has(k)){c.remove();puestas.delete(k)}};pintar.v=quiero;
+ // Al cambiar de vista se quita enseguida la región anterior; dentro de una vista se espera a que lo nuevo cargue.
+ for(const[k,c]of puestas)if(!k.startsWith('0/')&&!(z&&k.startsWith(z.id+'/'))){c.remove();puestas.delete(k)}
+ for(const[k,[u,b,o]]of quiero)if(!puestas.has(k)){faltan++;const c=L.imageOverlay(u,b,{pane:'tilePane',zIndex:o}),ya=()=>{faltan--;limpia()};c.on('load',ya).on('error',()=>{puestas.delete(k);c.remove();ya()});puestas.set(k,c);c.addTo(map)}
+ limpia();hoja=true;document.body.classList.toggle('en-zona',!!z)}
 map.on('moveend',()=>{if(hoja&&!turnoActivo){pintar();acomodar()}});
 let turnoActivo=false;
 // --- Viajes entre vistas ---
@@ -51,30 +64,30 @@ function leer(){const h=location.hash.match(/^#(zona|mision)-(\d+)$/);if(!h)retu
 function ir(h){if(location.hash==='#'+h)seguir();else location.hash=h}
 function seguir(){const d=leer();if(!d.m)cerrarFicha();if(clave(d)===clave(donde)&&!turnoActivo){if(d.m)abrirFicha(d.m)}else viajar(d,()=>{if(d.m)abrirFicha(d.m)})}
 function libre(){map.setMaxBounds(null);map.setMinZoom(-4);map.setMaxZoom(12)}
-function limites(zoom){map.setMinZoom(zoom);map.setMaxZoom(zoom+(donde.z?2.6:1.8));map.setMaxBounds(map.getBounds().pad(.22))}
+function limites(zoom){map.setMinZoom(zoom);map.setMaxZoom(Math.max(zoom+1.2,Math.log2(Math.max(...MOSAICO[donde.z?donde.z.id:0])/cuadro(donde.z)[2])+.6));map.setMaxBounds(map.getBounds().pad(.22))}
 function llegar(d){donde={n:d.z?'zona':'mundo',z:d.z};textos();return encuadre(d.z?d.z.caja:MUNDO)}
 function viajar(d,fin){const yo=++turno;map._stop();map.closePopup();libre();turnoActivo=true;
  if(quieto||!hoja){const q=llegar(d);map.setView(q.center,q.zoom,{animate:false});turnoActivo=false;pintar();limites(q.zoom);marcas();return fin&&fin()}
- const entra=!!d.z,meta=encuadre(d.z?d.z.caja:MUNDO);$('#velo').classList.add('si');
+ const entra=!!d.z,meta=encuadre(d.z?d.z.caja:MUNDO);$('#velo').classList.add('si');const lista=Promise.race([precarga(d.z?d.z.id:0),new Promise(f=>setTimeout(f,4000))]);
  map.setView(entra?meta.center:map.getCenter(),map.getZoom()+(entra?.9:-.5),{animate:true});
- setTimeout(()=>{if(yo!==turno)return;map._stop();const q=llegar(d);map.setView(q.center,q.zoom+(entra?-.22:.22),{animate:false});pintar();marcas();$('#velo').classList.remove('si');
+ setTimeout(async()=>{await lista;if(yo!==turno)return;map._stop();const q=llegar(d);map.setView(q.center,q.zoom+(entra?-.22:.22),{animate:false});pintar();marcas();$('#velo').classList.remove('si');
   setTimeout(()=>{if(yo!==turno)return;map.setView(q.center,q.zoom,{animate:true});
    setTimeout(()=>{if(yo!==turno)return;map.setView(q.center,q.zoom,{animate:false});turnoActivo=false;pintar();limites(q.zoom);acomodar();if(fin)fin()},300)},30)},300)}
-function ajustar(){map.invalidateSize({animate:false});const h=hoja;hoja=null;viajar(donde);if(h)h.remove()}
+function ajustar(){map.invalidateSize({animate:false});hoja=null;viajar(donde)}
 addEventListener('hashchange',seguir);
 // --- Símbolos: nombre, color, tamaño y dibujo (en un cuadro de 20 x 20) ---
 const TIPOS={
- capital:['Capital','Capitales','#1f2a2e',24,'M2 18V6h3v2h2V6h2V2h2v4h2v2h2V6h3v12h-6v-4H8v4z'],
- ciudad:['Ciudad','Ciudades','#1f2a2e',20,'M2 18v-8l4-3 4 3V4h3l2-2 2 2v14h-5v-3h-2v3z'],
- pueblo:['Pueblo','Pueblos','#36424a',19,'M3 18v-8H1l9-8 9 8h-2v8h-5v-5H8v5z'],
+ capital:['Capital','Capitales','#fff3d6',24,'M2 18V6h3v2h2V6h2V2h2v4h2v2h2V6h3v12h-6v-4H8v4z'],
+ ciudad:['Ciudad','Ciudades','#fff3d6',20,'M2 18v-8l4-3 4 3V4h3l2-2 2 2v14h-5v-3h-2v3z'],
+ pueblo:['Pueblo','Pueblos','#fff3d6',19,'M3 18v-8H1l9-8 9 8h-2v8h-5v-5H8v5z'],
  puerto:['Puerto','Puertos','#c4161c',19,'M10 1a3 3 0 0 1 1.5 5.6V8H15v2.5h-3.5v5c2-.4 3.7-1.7 4.3-3.5l-1.3.5 1.5-4 3 3-1.200.3C17 16 14 18.5 10 19c-4-.5-7-3-7.800-7.2L1 11.5l3-3 1.5 4-1.3-.5c.6 1.800 2.3 3.100 4.3 3.5v-5H5V8h3.5V6.600A3 3 0 0 1 10 1z'],
  tienda:['Tienda','Tiendas','#b8790a',19,'M3 7h3a4 4 0 0 1 8 0h3l1 12H2zM8 7h4a2 2 0 0 0-4 0z'],
  fuerte:['Fuerte','Fuertes','#5b4630',19,'M5 19V9L3 7V2h3v2h2V2h4v2h2V2h3v5l-2 2v10h-3v-4H8v4z'],
  faro:['Faro','Faros','#9a3412',19,'M7 19l1-10H6V7h2V4l2-3 2 3v3h2v2h-2l1 10zM1 4l4 1v1L1 7zM19 4l-4 1v1l4 1z'],
- ruinas:['Ruinas','Ruinas','#5f5a50',18,'M2 19v-2h1V7H2V5h5v2H6v10h2V11l3-2v8h2v-6l3 2v4h2v2z'],
+ ruinas:['Ruinas','Ruinas','#fff3d6',18,'M2 19v-2h1V7H2V5h5v2H6v10h2V11l3-2v8h2v-6l3 2v4h2v2z'],
  templo:['Templo','Templos','#31508a',19,'M10 1l9 6v2H1V7zM3 10h2v6H3zM7 10h2v6H7zM11 10h2v6h-2zM15 10h2v6h-2zM1 17h18v2H1z'],
  peligro:['Peligro','Peligros','#8f1239',19,'M10 1l9.5 17.5H.5zM9 7v6h2V7zM9 14.5v2h2v-2z']};
-const simbolo=(t,k=1)=>{const[, ,c,n,d]=TIPOS[t];return'<svg class="sim" viewBox="-1.5 -1.5 23 23" width="'+n*k+'" height="'+n*k+'" aria-hidden="true"><path d="'+d+'" fill="'+c+'" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/></svg>'};
+const simbolo=(t,k=1)=>{const[, ,c,n,d]=TIPOS[t];return'<svg class="sim" viewBox="-1.5 -1.5 23 23" width="'+n*k+'" height="'+n*k+'" aria-hidden="true"><path d="'+d+'" fill="'+c+'" fill-rule="evenodd" stroke="'+(c==='#fff3d6'?'#142029':'#fff')+'" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/></svg>'};
 const CATS=()=>[['mision','Misiones'],...Object.entries(TIPOS).filter(([t])=>LUGARES.some(l=>l.tipo===t&&aLaVista(l))).map(([t,q])=>[t,q[1]]),['ruta','Rutas marítimas'],['mio','Mis marcadores']];
 const UNO={...Object.fromEntries(Object.entries(TIPOS).map(([t,q])=>[t,q[0]])),ruta:'Ruta marítima',mio:'Mi marcador',zona:'Región',mision:'Misión'};
 const dibujo=t=>TIPOS[t]?simbolo(t,.9):'<i class="p p-'+t+'"></i>';

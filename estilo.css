@@ -2,7 +2,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
-body,.leaflet-container{background:#0a1a24;color:var(--tinta);font:16px/1.4 "Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
+body,.leaflet-container{background:#060b12;color:var(--tinta);font:16px/1.4 "Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
 #map{position:absolute;inset:0;outline-offset:-3px}
 button{font:inherit;color:inherit;background:none;border:1px solid var(--borde);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer}
 button:hover:enabled{background:color-mix(in srgb,var(--borde) 30%,transparent)}
@@ -66,8 +66,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .futuro{opacity:.55!important}.futuro .p,.futuro.pin i{outline:1.5px dashed #fff;outline-offset:2px}
 .editando .lugar,.editando .pin{cursor:grab}
 /* Volver, símbolos y ficha */
-.en-zona #map{background:#236678}
-#velo{position:absolute;inset:0;z-index:900;pointer-events:none;background:#236678;opacity:0;transition:opacity .26s}#velo.si{opacity:1}
+.en-zona #map{background:#060b12}
+#velo{position:absolute;inset:0;z-index:900;pointer-events:none;background:#0f3152;opacity:0;transition:opacity .26s}#velo.si{opacity:1}
 #volver,#cerrar{display:flex;align-items:center;gap:10px;font-weight:600;background:#1b5163;color:#fff;border-color:#fff8}
 #volver{position:absolute;z-index:1000;top:10px;left:calc(var(--izq) + 64px);min-height:46px;padding:6px 18px 6px 14px;font-size:17px;box-shadow:0 3px 14px #0007}
 #volver:hover:enabled,#cerrar:hover:enabled{background:#26697f}
