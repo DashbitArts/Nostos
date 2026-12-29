@@ -1,3 +1,3 @@
-// Lo genera herramientas/cortar.py. Tamaños disponibles de cada mapa (0 = mundo, 1 a 9 = regiones). v=1
-const MOSAICO={"0": [2576, 1288], "1": [2576, 1288], "2": [2576, 1288], "3": [2576, 1288], "4": [2576, 1288], "5": [2576, 1288], "6": [2576, 1288], "7": [2576, 1288], "8": [2576, 1288], "9": [2576, 1288]};
-const MOSAICO_V=1;
+// Lo genera herramientas/cortar.py. Tamaños disponibles de cada mapa (0 = mundo, 1 a 9 = regiones). v=3
+const MOSAICO={"0": [8000, 4000, 2000], "1": [8000, 4000, 2000], "2": [8000, 4000, 2000], "3": [8000, 4000, 2000], "4": [8000, 4000, 2000], "5": [8000, 4000, 2000], "6": [8000, 4000, 2000], "7": [8000, 4000, 2000], "8": [8000, 4000, 2000], "9": [8000, 4000, 2000]};
+const MOSAICO_V=3;

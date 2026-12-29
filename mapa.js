@@ -64,7 +64,7 @@ function leer(){const h=location.hash.match(/^#(zona|mision)-(\d+)$/);if(!h)retu
 function ir(h){if(location.hash==='#'+h)seguir();else location.hash=h}
 function seguir(){const d=leer();if(!d.m)cerrarFicha();if(clave(d)===clave(donde)&&!turnoActivo){if(d.m)abrirFicha(d.m)}else viajar(d,()=>{if(d.m)abrirFicha(d.m)})}
 function libre(){map.setMaxBounds(null);map.setMinZoom(-4);map.setMaxZoom(12)}
-function limites(zoom){map.setMinZoom(zoom);map.setMaxZoom(Math.max(zoom+1.2,Math.log2(Math.max(...MOSAICO[donde.z?donde.z.id:0])/cuadro(donde.z)[2])+.6));map.setMaxBounds(map.getBounds().pad(.22))}
+function limites(zoom){map.setMinZoom(zoom);map.setMaxZoom(Math.max(zoom+1.2,Math.log2(Math.max(...MOSAICO[donde.z?donde.z.id:0])/cuadro(donde.z)[2])-.2));map.setMaxBounds(map.getBounds().pad(.22))}
 function llegar(d){donde={n:d.z?'zona':'mundo',z:d.z};textos();return encuadre(d.z?d.z.caja:MUNDO)}
 function viajar(d,fin){const yo=++turno;map._stop();map.closePopup();libre();turnoActivo=true;
  if(quieto||!hoja){const q=llegar(d);map.setView(q.center,q.zoom,{animate:false});turnoActivo=false;pintar();limites(q.zoom);marcas();return fin&&fin()}
