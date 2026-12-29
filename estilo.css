@@ -99,3 +99,5 @@ figure{margin:0}figure img,.hueco{display:block;width:100%;aspect-ratio:4/3;obje
 .p-principal{width:18px;height:18px;background:var(--principal);border-color:#fff;display:grid;place-items:center}.p-principal svg{width:11px;height:11px}
 .clase{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-weight:600}#contenido h1{margin-bottom:6px}.orden{margin:0 0 14px}
 #lista .con-ico{display:flex;align-items:center;gap:8px}.con-ico .p{flex:none}.cuenta{margin:4px 0 8px!important;font-size:14px}
+.republica{background:none;border:0}.republica b{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#ffe9b0;font:700 17px Georgia,serif;letter-spacing:3px;text-transform:uppercase;text-shadow:0 1px 3px #06202b,0 0 7px #06202b}
+@media(max-width:760px){.republica b{font-size:13px;letter-spacing:1.5px}}
