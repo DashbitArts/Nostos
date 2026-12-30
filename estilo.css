@@ -117,3 +117,8 @@ figure{margin:0}figure img,.hueco{display:block;width:100%;aspect-ratio:4/3;obje
 .cambia .leaflet-marker-pane,.cambia .leaflet-tooltip-pane,.cambia .leaflet-overlay-pane{opacity:0}
 .anomalia{transition:opacity .6s ease,filter .25s}.anomalia.brilla{filter:brightness(1.3) drop-shadow(0 0 7px #fff)}
 .zona-anomalia{cursor:pointer}
+/* Ficha de anomalía */
+#pie.con-ficha{width:min(400px,calc(100% - 20px));max-height:min(60vh,460px);overflow-y:auto}#pie.con-ficha>p:empty{display:none}
+#texto-anom:empty{display:none}#texto-anom p+p{margin-top:8px}.apodo{font-style:italic;opacity:.85}
+.fila-anom small{display:block;font-size:13px;font-weight:400;opacity:.8}
+@media(max-width:760px){#pie.con-ficha{max-height:42vh}}

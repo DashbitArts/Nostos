@@ -4,11 +4,11 @@
 <meta name="claude:search" content="Mapa interactivo en desarrollo de un mundo oceánico de fantasía para una campaña de rol. Al tocar una región del planeta se abre su mapa, y cada misión tiene una ficha con resumen, dificultad, recompensa e imágenes. Un panel lateral permite buscar lugares, filtrar por categoría, poner marcadores propios y anotar misiones completadas. Planeta en forma de disco pintado como una imagen de satélite, parecido a los mapas de videojuegos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="estilo.css?v=18"></head><body>
+<link rel="stylesheet" href="estilo.css?v=19"></head><body>
 <div id="map"></div><div id="velo"></div>
 <button id="volver" hidden><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2L2 9l7 7M2 9h18"/></svg><span>Volver al mundo</span></button>
 <div id="capas" class="caja" role="group" aria-label="Capa del mapa" hidden></div>
-<div id="pie" class="caja" aria-live="polite"><h1></h1><p></p><div id="lista"></div></div>
+<div id="pie" class="caja" aria-live="polite"><h1></h1><p></p><div id="texto-anom"></div><div id="lista"></div></div>
 <div id="aviso" class="caja" role="status" hidden><span></span><button id="terminar">Terminar</button><button id="cancelar">Cancelar</button></div>
 <button id="menu" aria-controls="panel" aria-label="Abrir o cerrar el panel"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="2"><path d="M0 2h20M0 8h20M0 14h20"/></svg></button>
 <aside id="panel" aria-label="Panel del mapa">
@@ -39,5 +39,5 @@
 <section><p style="margin:0;font-size:14px">Tus marcadores y tu avance se guardan solo en este navegador.</p></section>
 </aside>
 <dialog id="ficha" aria-label="Ficha de la misión"><button id="cerrar"><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2L2 9l7 7M2 9h18"/></svg><span></span></button><div id="contenido"></div></dialog>
-<script src="leaflet.js"></script><script src="datos.js?v=18"></script><script src="costas.js?v=18"></script><script src="mosaico.js?v=18"></script><script src="capas.js?v=18"></script><script src="mapa.js?v=18"></script>
+<script src="leaflet.js"></script><script src="datos.js?v=19"></script><script src="costas.js?v=19"></script><script src="mosaico.js?v=19"></script><script src="capas.js?v=19"></script><script src="anomalias.js?v=19"></script><script src="mapa.js?v=19"></script>
 </body></html>

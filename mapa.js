@@ -24,7 +24,7 @@ const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches,MUNDO=caja(55
 const map=L.map('map',{crs:L.CRS.Simple,zoomSnap:0,zoomDelta:.6,wheelPxPerZoomLevel:110,minZoom:-4,maxZoom:12,attributionControl:false,zoomControl:false,maxBoundsViscosity:.8});
 L.control.zoom({position:'topright',zoomInTitle:'Acercar',zoomOutTitle:'Alejar'}).addTo(map);
 const movil=()=>innerWidth<=760,izq=()=>!movil()&&document.body.classList.contains('abierto')?330:0;
-function encuadre(b){const o=map.options,a=o.minZoom,c=o.maxZoom;o.minZoom=-4;o.maxZoom=12;const m=movil(),r=map._getBoundsCenterZoom(b,{paddingTopLeft:[12+izq(),m?70:24],paddingBottomRight:[12,m?$('#pie').offsetHeight+18:24]});o.minZoom=a;o.maxZoom=c;return r}
+function encuadre(b,hueco=0){const o=map.options,a=o.minZoom,c=o.maxZoom;o.minZoom=-4;o.maxZoom=12;const m=movil(),r=map._getBoundsCenterZoom(b,{paddingTopLeft:[12+izq()+Math.max(0,hueco),m?(hueco===-1?120:70):24],paddingBottomRight:[12,m?$('#pie').offsetHeight+18:24]});o.minZoom=a;o.maxZoom=c;return r}
 let base=0,enRep=null,sesion=inicial,donde={n:'mundo'},abierta=null,turno=0,colocando=false;
 // Lo que cada jugador guarda en su navegador
 const CLAVE='nostos-prueba';let mio={ocultas:[],hechas:[],marcadores:[]};
@@ -92,14 +92,16 @@ function zonasAnomalia(){for(const a of CATALOGO.filter(a=>encendida(a)&&capaV<=
  L.polygon(p,{stroke:false,fillOpacity:0,className:'zona-anomalia'}).bindTooltip(a.nombre,{sticky:true,direction:'top',className:'lbl'}).on('mouseover',()=>{if(!colocando)luz(true)}).on('mouseout remove',()=>luz(false)).on('click',()=>{if(!colocando)verAnomalia(a)}).addTo(marcasG)}}
 function trasAnomalias(){if(donde.a&&!encendida(donde.a))return ir('mundo');marcas();if(hoja&&!turnoActivo)pintarAnomalias()}
 function botonesCapa(){const q=capasLibres(),d=$('#capas');d.hidden=q.length<2;d.replaceChildren(...q.map(c=>{const b=boton(NOMBRE_CAPA[c],()=>{verCapa(c);$('#capas [aria-pressed=true]')?.focus()});b.setAttribute('aria-pressed',c===capaV);b.onpointerenter=()=>{if(c!==capaV)precarga(donde.z?donde.z.id:0,c)};return b}));document.body.classList.toggle('bajo-agua',capaV>1)}
+// Ficha de una anomalía: apodo, cómo es y qué sucede
+function fichaAnomalia(a){const q=(t,x)=>{const p=crea('p');p.append(crea('b',t+' '),x);return p};return[crea('p',a.apodo||a.nota,'apodo'),...(a.como?[q('Cómo es.',a.como),q('Qué sucede.',a.sucede)]:[])]}
 function irAnomalia(a){if(encendida(a))return verAnomalia(a);if(movil())abrir(false);if(capaV>a.capas)verCapa(1);const[x,y,w,h]=a.caja,c=ll(x+w/2,y+h/2),z=[...ZONAS].filter(z=>{const[p,q,m]=REAL[z.id];return x+w/2>p&&x+w/2<p+m&&y+h/2>q&&y+h/2<q+m}).sort((a,b)=>REAL[a.id][2]-REAL[b.id][2])[0],
- fin=()=>{const p=rectAnomalia(a,donde.z).getCenter(),d=crea('div',undefined,'pop');d.append(crea('h3',a.nombre),crea('p','Anomalía'),crea('p',a.nota));map.setView(p,Math.max(map.getZoom(),Math.min(map.getMaxZoom(),Math.log2(Math.min(map.getSize().x,map.getSize().y)*.45/Math.max(w,h)))),{animate:!quieto});L.popup(abre).setLatLng(p).setContent(d).openOn(map)};
+ fin=()=>{const p=rectAnomalia(a,donde.z).getCenter(),d=crea('div',undefined,'pop');d.append(crea('h3',a.nombre),...fichaAnomalia(a));map.setView(p,Math.max(map.getZoom(),Math.min(map.getMaxZoom(),Math.log2(Math.min(map.getSize().x,map.getSize().y)*.45/Math.max(w,h)))),{animate:!quieto});L.popup(abre).setLatLng(p).setContent(d).openOn(map)};
  if(donde.z===z&&!donde.a)return fin();history.pushState(null,'',z?'#zona-'+z.id:'#mundo');viajar(z?{n:'zona',z}:{n:'mundo'},fin)}
 function listaAnomalias(){const d=$('#descubiertas'),q=CATALOGO.filter(encendida);$('#sec-descubiertas').hidden=!q.length||editando;d.replaceChildren(...q.map(a=>boton(a.nombre,()=>irAnomalia(a))));
  if(!esDM)return;$('#anom-cuenta').textContent=q.length+' de '+CATALOGO.length+' encendidas';
  const inter=(id,t,si,f)=>{const b=crea('button',undefined,'inter');b.id=id;b.setAttribute('role','switch');b.setAttribute('aria-checked',si);b.append(crea('span',t),crea('i'));b.onclick=()=>{f(!si);$('#'+id)?.focus()};return b},alterna=(l,v,si)=>{if(si)l.push(v);else l.splice(l.indexOf(v),1)};
  $('#capas-jugadores').replaceChildren(...[2,3].map(c=>inter('ver-capa-'+c,NOMBRE_CAPA[c],CAPAS.includes(c),si=>{alterna(CAPAS,c,si);cambio();listaAnomalias()})));
- for(const g of[0,1,2])$('#anom-'+g).replaceChildren(...CATALOGO.filter(a=>a.grupo===g).map(a=>{const f=crea('div',undefined,'fila-anom');f.append(boton(a.nombre,()=>irAnomalia(a)),inter('sw-'+a.id,'',encendida(a),si=>{alterna(ANOMALIAS,a.id,si);cambio();listaAnomalias();trasAnomalias()}));f.lastChild.setAttribute('aria-label',a.nombre);return f}))}
+ for(const g of[0,1,2])$('#anom-'+g).replaceChildren(...CATALOGO.filter(a=>a.grupo===g).map(a=>{const f=crea('div',undefined,'fila-anom');const bt=boton(a.nombre,()=>irAnomalia(a));if(a.apodo)bt.append(crea('small',a.apodo));f.append(bt,inter('sw-'+a.id,'',encendida(a),si=>{alterna(ANOMALIAS,a.id,si);cambio();listaAnomalias();trasAnomalias()}));f.lastChild.setAttribute('aria-label',a.nombre);return f}))}
 map.on('moveend',()=>{if(hoja&&!turnoActivo){pintar();tope();acomodar()}});
 let turnoActivo=false;
 // --- Viajes entre vistas ---
@@ -117,7 +119,7 @@ function tope(){const z=donde.z,c=map.getCenter(),x=c.lng,y=-c.lat,max=n=>Math.m
 function limites(zoom){map.setMinZoom(zoom);tope();map.setMaxBounds(map.getBounds().pad(.22))}
 function llegar(d){donde={n:d.a?'anomalia':d.z?'zona':'mundo',z:d.z,a:d.a};if(!d.a&&!d.z)origen=null;enRep=null;textos();const q=meta(d);base=q.zoom;return q}
 // Encuadre de llegada; en una anomalía no se acerca más de lo que aguanta el fondo
-function meta(d){const q=encuadre(marcoDe(d));if(d.a)q.zoom=Math.min(q.zoom,Math.log2(d.z?8000/cuadro(d.z)[2]*1.6:18));return q}
+function meta(d){const q=encuadre(marcoDe(d),d.a?(movil()?-1:innerWidth-izq()>900?400:0):0);if(d.a)q.zoom=Math.min(q.zoom,Math.log2(d.z?8000/cuadro(d.z)[2]*1.6:18));return q}
 // Regiones con muchos lugares (Cassia): al entrar solo se nombran capitales y repúblicas; el resto, al acercarse.
 const LLENA=15,repDe=z=>LUGARES.filter(l=>l.tipo==='republica'&&aLaVista(l)&&zonaDe(l)===z);
 const resumida=()=>!!donde.z&&map.getZoom()<base+.6&&LUGARES.filter(l=>aLaVista(l)&&(l.capa||1)===capaV&&zonaDe(l)===donde.z).length>LLENA;
@@ -239,10 +241,10 @@ const salir=()=>{const m=abierta;cerrarFicha();if(m)ir('zona-'+m.z.id)};
 $('#cerrar').onclick=salir;$('#ficha').addEventListener('cancel',e=>{e.preventDefault();salir()});$('#ficha').onclick=e=>{if(e.target===$('#ficha'))salir()};
 // --- Textos ---
 function textos(){const z=donde.z,l=$('#lista');l.replaceChildren();$('#volver').hidden=!z&&!donde.a;const oz=donde.a&&ZONAS.find(q=>q.id===origen);$('#volver span').textContent=enRep?'Volver a '+z.nombre:oz?'Volver a '+oz.nombre:'Volver al mundo';let t,p;
- if(donde.a){t=donde.a.nombre;p=donde.a.nota+(capaV>donde.a.capas?'. En esta capa no se ve.':'.')}
+ if(donde.a){t=donde.a.nombre;p=''}
  else if(!z){t='Elige una región';p=MISIONES.some(aLaVista)?'El rombo amarillo indica cuántas misiones hay.':'Toca una región para entrar.';l.append(...ZONAS.filter(z=>abiertas(z).length).map(z=>boton(z.nombre,()=>ir('zona-'+z.id))))}
  else{const q=abiertas(z);t=z.nombre;p=q.length?'Toca una misión para ver su ficha.':'No hay misiones disponibles aquí por ahora.';const rep=capaV===1?repDe(z):[];if(rep.length){if(!q.length)p='Toca una república para acercarte.';l.append(...rep.map(r=>{const b=boton(r.nombre,()=>acercar(r));if(r===enRep)b.className='actual';return b}))}if(z.lema)p=z.lema+'. '+p;l.append(...q.map(m=>{const b=boton('',()=>ir('mision-'+m.id));b.className='con-ico';b.innerHTML=dibujo(claseM(m));b.append(m.nombre);return b}))}
- $('#pie h1').textContent=t;$('#pie p').textContent=p;$('#ses output').textContent='Sesión '+sesion;$('#menos').disabled=sesion<=1;$('#mas').disabled=sesion>=SESION_MAX}
+ $('#pie h1').textContent=t;$('#pie p').textContent=p;$('#pie').classList.toggle('con-ficha',!!donde.a);$('#texto-anom').replaceChildren(...(donde.a?[...fichaAnomalia(donde.a),...(capaV>donde.a.capas?[crea('p','En esta capa no se ve.')]:[])]:[]));$('#pie').scrollTop=0;$('#ses output').textContent='Sesión '+sesion;$('#menos').disabled=sesion<=1;$('#mas').disabled=sesion>=SESION_MAX}
 const atras=()=>enRep?alejar():ir(donde.a&&origen?'zona-'+origen:'mundo');$('#volver').onclick=atras;
 addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.matches('input,textarea,select')||$('#ficha').open)return;if(colocando)return colocar(false);if(donde.z||donde.a)atras()});
 const cambiar=d=>{sesion=Math.min(SESION_MAX,Math.max(1,sesion+d));textos();montar();marcas();panel();hallar()};
