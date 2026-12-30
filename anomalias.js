@@ -114,12 +114,12 @@ const ANOMALIA_TEXTO={
  a23:{
   plano:"Bytopia",
   apodo:"Islotes Gemelos",
-  como:"Dos islas en espejo. La de arriba es de campos labrados y setos. La otra es su reflejo hundido, igual de contorno pero salvaje, con bosque y picos nevados, y cuelga boca abajo bajo el agua.",
+  como:"Un islote solitario de los Arrecifes Libres y su gemela. La de arriba es de campos labrados y setos. La otra es su reflejo hundido, igual de contorno pero salvaje, con bosque y picos nevados, y cuelga boca abajo bajo el agua.",
   sucede:"Lo que se construye en una aparece a medio hacer en la otra. El trabajo honrado rinde el doble y las herramientas no se desgastan, pero la pereza y el engaño dan mala suerte inmediata. Si se camina lo bastante, se llega a la otra isla sin notar cuándo se dio la vuelta."},
  a24:{
   plano:"Arcadia",
   apodo:"Bosque en Hileras",
-  como:"Arboledas en cuadros perfectos, separadas por caminos rectos. Cada cuadro vive su propia estación: verde, dorada, cobriza o plateada. No hay una rama torcida.",
+  como:"Un pequeño rincón de Aurelia con arboledas en cuadros perfectos, separadas por caminos rectos. Cada cuadro vive su propia estación: verde, dorada, cobriza o plateada. No hay una rama torcida.",
   sucede:"Todo tiende al orden. Las pisadas se acompasan, las discusiones se resuelven y los enfermos mejoran a la misma hora. Quien desobedece una norma, aunque no la conozca, siente que el bosque entero lo mira. Las ramas cortadas amanecen de nuevo en su sitio."},
  a25:{
   plano:"Tierras de las Bestias",
@@ -129,7 +129,7 @@ const ANOMALIA_TEXTO={
  a26:{
   plano:"Arbórea",
   apodo:"Olivar Colosal",
-  como:"Olivos de copas enormes, viñas en ladera y templos de mármol rotos junto a un río. Nadie recuerda haberlos levantado. La luz es siempre de verano.",
+  como:"En plena pradera de Intiara, al pie de la cordillera, crecen olivos de copas enormes y viñas entre templos de mármol rotos, junto a un río. Nadie recuerda haberlos levantado. La luz es siempre de verano.",
   sucede:"Todo se vive con intensidad: el vino, el amor, la ira y el duelo. Aquí nacen grandes canciones y grandes venganzas, a menudo la misma noche. El lugar favorece a los héroes, pero también les prepara la tragedia que los hará famosos."},
  a27:{
   plano:"Ruinas Ningen de Cassia",
