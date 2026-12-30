@@ -1,5 +1,5 @@
 // Lo genera herramientas/cortar_capas.py. Capas del mapa y catálogo de anomalías (codificado para no adelantar nombres a quien mire el código).
-const CAPAS_V=1;
+const CAPAS_V=2;
 const NOMBRE_CAPA={1:"Superficie",2:"Submarina",3:"Profundidades"};
 // Cuadro real de cada región sobre el mundo (x,y,lado): sirve para colocar las anomalías dentro de cada región.
 const REAL={"1": [186.776, 108.61, 332.801], "2": [533.87, 182.536, 202.832], "3": [262.262, 337.477, 191.41], "4": [511.734, 372.713, 54.608], "5": [592.415, 345.929, 304.173], "6": [151.104, 526.65, 151.833], "7": [565.433, 625.418, 67.836], "8": [318.972, 636.083, 223.889], "9": [650.418, 813.967, 29.878]};
