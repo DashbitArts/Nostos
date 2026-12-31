@@ -190,7 +190,7 @@ const regla=document.createElement('canvas').getContext('2d');
 function acomodar(){const corto=resumida(),tam=map.getSize(),cajas=[],en=(x,y,w,h)=>({x,y,w,h}),choca=a=>cajas.reduce((n,b)=>n+Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)),0);
  const P=o=>map.latLngToContainerPoint(o.mk.getLatLng()),hay=o=>o.mk&&map.hasLayer(o.mk),todos=LUGARES.filter(hay),lug=todos.filter(l=>l.tipo!=='republica'),mis=donde.z||editando?MISIONES.filter(hay):[],k=donde.z?1:.78;
  for(const l of lug){const p=P(l),n=TIPOS[l.tipo][3]*k;cajas.push(en(p.x-n/2,p.y-n/2,n,n))}for(const m of mis){const p=P(m);const g=m.principal?12:7;cajas.push(en(p.x-g,p.y-g,g*2,g*2))}
- if(map.hasLayer(barcoMk)){const p=map.latLngToContainerPoint(barcoMk.getLatLng());cajas.push(en(p.x-15,p.y-15,30,30));if(!deCerca())cajas.push(en(p.x-44,p.y+14,88,18))}
+ if(map.hasLayer(barcoMk)){const p=map.latLngToContainerPoint(barcoMk.getLatLng());cajas.push(en(p.x-15,p.y-15,30,30));cajas.push(en(p.x-44,p.y+14,88,18))}
  // Nombres de continentes, solo desde fuera: debajo de sus tierras
  for(const l of todos)if(l.tipo==='republica'){const p=P(l);regla.font='700 17px Georgia,serif';const w=regla.measureText(l.nombre.toUpperCase()).width+l.nombre.length*3;cajas.push(en(p.x-w/2,p.y-10,w,20))}
  marcasG.eachLayer(m=>{if(!m.region)return;const p=map.latLngToContainerPoint(m.getLatLng());regla.font='italic 600 17px Georgia,serif';const w=regla.measureText(m.region).width+m.region.length*1.5,ex=m.alerta?16:0;let mejor=[1e9,0];
@@ -204,17 +204,13 @@ function acomodar(){const corto=resumida(),tam=map.getSize(),cajas=[],en=(x,y,w,
   let m=null;for(const q of op){const c=choca(en(q[3],q[4],w,h))+(q[3]<izq()||q[3]+w>tam.x?w*h:0);if(!m||c<m.c)m={c,q};if(!c)break}
   o.mk.unbindTooltip();if(m.c>w*h*.25&&clase==='lbl lbl-menor'){o.mk.bindTooltip(crea('span',o.nombre),{direction:'top',offset:[0,-10],className:clase});continue}
   cajas.push(en(m.q[3],m.q[4],w,h));o.mk.bindTooltip(crea('span',o.nombre),{permanent:true,direction:m.q[0],offset:[m.q[1],m.q[2]],className:clase})}}
-// --- La Peregrina: de lejos, una flecha; de cerca, el barco ---
-const LARGO=k=>Math.min(340,90*Math.sqrt(k/5)),deCerca=()=>Math.pow(2,map.getZoom())>=5,nivelB=(n=NAVE.nivel)=>BARCO_NIVELES[n],seVeBarco=()=>editando||NAVE.visible;
+// --- La Peregrina: una flecha que apunta hacia donde va la proa ---
+const deCerca=()=>Math.pow(2,map.getZoom())>=5,nivelB=(n=NAVE.nivel)=>BARCO_NIVELES[n],seVeBarco=()=>editando||NAVE.visible;
 const imagenB=(n=NAVE.nivel)=>{while(n>0&&!BARCO_NIVELES[n].imagen)n--;return BARCO_NIVELES[n].imagen+'?v=1'};
-const barcoMk=L.marker(ll(NAVE.x,NAVE.y),{icon:L.divIcon({className:'barco',html:'<div class="nave"><img alt="" draggable="false"></div><div class="flecha"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L8 9 0 4.500-8 9z" fill="#ffd66b" stroke="#142029" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg></div><b>La Peregrina</b>',iconSize:[44,44]}),title:'La Peregrina',zIndexOffset:700,draggable:true}).bindPopup(()=>editando?formBarco():fichaBarco(),abre);
+const barcoMk=L.marker(ll(NAVE.x,NAVE.y),{icon:L.divIcon({className:'barco',html:'<div class="flecha"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L8 9 0 4.500-8 9z" fill="#ffd66b" stroke="#142029" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg></div><b>La Peregrina</b>',iconSize:[44,44]}),title:'La Peregrina',zIndexOffset:700,draggable:true}).bindPopup(()=>editando?formBarco():fichaBarco(),abre);
 barcoMk.on('click',()=>{if(colocando)map.closePopup()}).on('dragend',()=>{const p=barcoMk.getLatLng(),dx=p.lng-NAVE.x,dy=-p.lat-NAVE.y;if(Math.hypot(dx,dy)>.05)NAVE.rumbo=(Math.round(Math.atan2(dx,-dy)*180/Math.PI)+360)%360;NAVE.x=red(p.lng);NAVE.y=red(-p.lat);cambio();rehacer()});
 function pintarBarco(){pon(barcoMk,seVeBarco());if(!map.hasLayer(barcoMk))return;barcoMk.setLatLng(ll(NAVE.x,NAVE.y));barcoMk.dragging[editando&&!colocando?'enable':'disable']();
- const e=barcoMk.getElement(),i=e.querySelector('img'),l=Math.round(LARGO(Math.pow(2,map.getZoom()))),src=imagenB();if(i.getAttribute('src')!==src)i.src=src;
- e.classList.toggle('cerca',deCerca());e.classList.toggle('viva',NAVE.nivel>0);e.classList.toggle('oculta',!NAVE.visible);i.style.width=l+'px';
- e.querySelector('.nave').style.transform='rotate('+(NAVE.rumbo+90)+'deg)';e.querySelector('svg').style.transform='rotate('+NAVE.rumbo+'deg)';
- const a=NAVE.rumbo*Math.PI/180;e.querySelector('b').style.top=(22+(deCerca()?Math.abs(Math.cos(a))*l/2+Math.abs(Math.sin(a))*l*.08+4:15))+'px'}
-map.on('zoomend',()=>pintarBarco());
+ const e=barcoMk.getElement();e.classList.toggle('viva',NAVE.nivel>0);e.classList.toggle('oculta',!NAVE.visible);e.querySelector('svg').style.transform='rotate('+NAVE.rumbo+'deg)'}
 const numeros=n=>[['Puntos de golpe',n.pg],['Umbral de daño',n.umbral],['Clase de armadura',n.ca]];
 function datosB(){const d=crea('dl',undefined,'datos-barco');for(const[t,v]of numeros(nivelB())){const q=crea('div');q.append(crea('dt',t),crea('dd',v));d.append(q)}return d}
 const tituloB=()=>'Nivel '+NAVE.nivel+' · '+nivelB().nombre;

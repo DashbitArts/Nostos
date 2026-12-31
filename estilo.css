@@ -125,18 +125,16 @@ figure{margin:0}figure img,.hueco{display:block;width:100%;aspect-ratio:4/3;obje
 /* Deshacer y rehacer */
 #pasos{right:10px;top:106px;display:flex;flex-direction:column;gap:2px;padding:2px}#pasos button{border:0;width:44px;padding:0;display:grid;place-items:center}
 /* La Peregrina */
-.barco{background:none;border:0}.barco .nave,.barco .flecha{position:absolute;left:50%;top:50%;width:0;height:0;transition:opacity .35s}
-.barco .nave img{position:absolute;transform:translate(-50%,-50%);max-width:none!important;filter:drop-shadow(0 0 1px #fff9) drop-shadow(0 0 5px #000c)}
+.barco{background:none;border:0}.barco .flecha{position:absolute;left:50%;top:50%;width:0;height:0}
 .barco .flecha svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px;overflow:visible;filter:drop-shadow(0 1px 2px #000a)}
 .barco .flecha:before{content:"";position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;border:2px solid #ffd66b;background:#0b2a3888;animation:onda 2.8s ease-out infinite}
 .barco .flecha:after{content:"";position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;background:#0b2a38a6;border:2px solid #ffd66b}.barco .flecha svg{z-index:1}
-.barco .nave{opacity:0}.barco.cerca .nave{opacity:1}.barco.cerca .flecha{opacity:0}
-.barco.viva .nave img,.foto-barco.viva{filter:drop-shadow(0 0 2px #7ff6ff) drop-shadow(0 0 7px #21c9e0)}
-.barco b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffe9b0;font:600 14px Georgia,serif;text-shadow:0 1px 3px #000,0 0 5px #000}
+.barco.viva .flecha svg,.foto-barco.viva{filter:drop-shadow(0 0 2px #7ff6ff) drop-shadow(0 0 7px #21c9e0)}
+.barco b{position:absolute;left:50%;top:37px;transform:translateX(-50%);white-space:nowrap;color:#ffe9b0;font:600 14px Georgia,serif;text-shadow:0 1px 3px #000,0 0 5px #000}
 .barco.oculta{opacity:.6!important}.editando .barco{cursor:grab}
 #niveles-barco{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#niveles-barco button{font-weight:700}#niveles-barco [aria-pressed=true]{background:#1b5163;color:#fff}
 .cambios-barco{margin:4px 0;padding-left:18px;font-size:15px}#sec-barco p{margin:0 0 8px}#clave-gh ol{padding-left:20px;margin:8px 0;font-size:15px}#clave-gh a{color:inherit}#ver-barco{min-height:44px}
 .foto-barco{display:block;width:100%;height:auto;margin:6px 0 18px}#contenido h2{font-size:20px;margin:0 0 8px}
 #contenido .datos-barco{grid-template-columns:repeat(3,1fr)}#contenido .sistemas{border-bottom:0}.sistemas em{font-style:normal;font-size:12px;font-weight:700;margin-left:8px;padding:1px 7px;border-radius:9px;background:#1b5163;color:#fff}
 .escala{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 16px;padding:0;font-size:14px}.escala li{border-top:5px solid color-mix(in srgb,var(--borde) 45%,transparent);padding-top:6px}.escala li b{display:block}.escala .ya,.escala .es{border-color:#1f8ea3}.escala .es b{text-decoration:underline;text-underline-offset:3px}
-@media(max-width:760px){.barco:not(.cerca) .flecha{transform:scale(.72)}.barco b{font-size:13px}}
+@media(max-width:760px){.barco .flecha{transform:scale(.72)}.barco b{font-size:13px}}

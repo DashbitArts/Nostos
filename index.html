@@ -4,7 +4,7 @@
 <meta name="claude:search" content="Mapa interactivo en desarrollo de un mundo oceánico de fantasía para una campaña de rol. Al tocar una región del planeta se abre su mapa, y cada misión tiene una ficha con resumen, dificultad, recompensa e imágenes. Un panel lateral permite buscar lugares, filtrar por categoría, poner marcadores propios y anotar misiones completadas. Planeta en forma de disco pintado como una imagen de satélite, parecido a los mapas de videojuegos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="estilo.css?v=22"></head><body>
+<link rel="stylesheet" href="estilo.css?v=23"></head><body>
 <div id="map"></div><div id="velo"></div>
 <button id="volver" hidden><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2L2 9l7 7M2 9h18"/></svg><span>Volver al mundo</span></button>
 <div id="capas" class="caja" role="group" aria-label="Capa del mapa" hidden></div>
@@ -22,7 +22,7 @@
 <div id="ayuda-zonas" hidden><p>Arrastra el nombre para moverlo. El recuadro amarillo es lo que se toca para entrar: muévelo con ✥ y cambia su tamaño con ⤡.</p><button id="zonas-reset" class="lleno">Restablecer todas las zonas</button></div>
 <h3>Añadir</h3><div class="dos" id="anadir"></div>
 <h3>La Peregrina</h3>
-<p>Elige su nivel y el mapa aplica solo lo que trae: ficha, venas y capas.</p>
+<p>Elige su nivel y el mapa aplica solo lo que trae: ficha, brillo y capas.</p>
 <div id="niveles-barco" role="group" aria-label="Nivel de La Peregrina"></div><div id="detalle-barco"></div>
 <button id="ver-barco" class="inter" role="switch" aria-checked="false"><span>La ven los jugadores</span><i></i></button>
 <div class="dos"><button id="ir-barco">Ir al barco</button><button id="traer-barco">Colocar en el mapa</button></div>
@@ -56,5 +56,5 @@
 <section><p style="margin:0;font-size:14px">Tus marcadores y tu avance se guardan solo en este navegador.</p></section>
 </aside>
 <dialog id="ficha" aria-label="Ficha de la misión"><button id="cerrar"><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2L2 9l7 7M2 9h18"/></svg><span></span></button><div id="contenido"></div></dialog>
-<script src="leaflet.js"></script><script>document.write('<script src="datos.js?t='+Math.floor(Date.now()/30000)+'"><\/script>')</script><script src="costas.js?v=22"></script><script src="mosaico.js?v=22"></script><script src="capas.js?v=22"></script><script src="anomalias.js?v=22"></script><script src="barco.js?v=22"></script><script src="mapa.js?v=22"></script>
+<script src="leaflet.js"></script><script>document.write('<script src="datos.js?t='+Math.floor(Date.now()/30000)+'"><\/script>')</script><script src="costas.js?v=23"></script><script src="mosaico.js?v=23"></script><script src="capas.js?v=23"></script><script src="anomalias.js?v=23"></script><script src="barco.js?v=23"></script><script src="mapa.js?v=23"></script>
 </body></html>
