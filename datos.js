@@ -115,3 +115,5 @@ const RUTAS=[
 ];
 const CAPAS=[1];
 const ANOMALIAS=[];
+// La Peregrina: posición, rumbo en grados (0 = norte), nivel (0 a 3) y si la ven los jugadores.
+const BARCO={"x":553,"y":413,"rumbo":300,"nivel":0,"visible":false};

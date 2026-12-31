@@ -8,15 +8,20 @@ const zonaMas=(x,y)=>[...ZONAS].sort((a,b)=>{const f=z=>x>=z.x&&x<=z.x+z.w&&y>=z
 function ubicar(m){m.z=zonaMas(m.x,m.y)}
 // --- Borrador del editor (solo con ?dm) ---
 const esDM=new URLSearchParams(location.search).has('dm'),BORRADOR='nostos-borrador',SESION_MAX=60;
+const PASOS=3; // cuántas acciones se pueden deshacer o rehacer
 let inicial=SESION_INICIAL,editando=false,zonasOn=false,aviso='';
 const toma=(o,c)=>Object.fromEntries(c.filter(k=>o[k]!==undefined&&o[k]!=='').map(k=>[k,o[k]]));
-const estado=()=>({sesion:inicial,zonas:ZONAS.map(o=>toma(o,['id','nombre','lema','x','y','w','h','nx','ny'])),misiones:MISIONES.map(o=>toma(o,['id','nombre','principal','desde','x','y','nota','dificultad','recompensa','mapa','arte'])),
- lugares:LUGARES.map(o=>toma(o,['id','tipo','nombre','x','y','desde','nota','local','capa'])),rutas:RUTAS.map(o=>toma(o,['id','nombre','puntos','desde','nota','local','frontera'])),capas:[...CAPAS].sort(),anomalias:[...ANOMALIAS].sort()});
-const publicado=JSON.stringify(estado());
+const BARCO_BASE={x:553,y:413,rumbo:300,nivel:0,visible:false},CLAVES_BARCO=['x','y','rumbo','nivel','visible'],NAVE={...BARCO_BASE,...(typeof BARCO==='undefined'?{}:BARCO)};
+const estadoDe=(inicial,ZONAS,MISIONES,LUGARES,RUTAS,CAPAS,ANOMALIAS,barco)=>({sesion:inicial,zonas:ZONAS.map(o=>toma(o,['id','nombre','lema','x','y','w','h','nx','ny'])),misiones:MISIONES.map(o=>toma(o,['id','nombre','principal','desde','x','y','nota','dificultad','recompensa','mapa','arte'])),
+ lugares:LUGARES.map(o=>toma(o,['id','tipo','nombre','x','y','desde','nota','local','capa'])),rutas:RUTAS.map(o=>toma(o,['id','nombre','puntos','desde','nota','local','frontera'])),capas:[...CAPAS].sort(),anomalias:[...ANOMALIAS].sort(),barco:toma({...BARCO_BASE,...barco},CLAVES_BARCO)});
+const estado=()=>estadoDe(inicial,ZONAS,MISIONES,LUGARES,RUTAS,CAPAS,ANOMALIAS,NAVE);
+let publicado=JSON.stringify(estado());
+// Borradores guardados antes de que existieran las capas o el barco
+const alDia=d=>{d.capas??=[1];d.anomalias??=[];d.barco??={...JSON.parse(publicado).barco};return d};
 function aplicar(e){inicial=e.sesion;e.zonas.forEach(q=>{const z=ZONAS.find(z=>z.id===q.id);if(z){for(const k of['nombre','lema','x','y','w','h'])if(q[k]!==undefined)z[k]=q[k];for(const k of['nx','ny'])if(q[k]===undefined)delete z[k];else z[k]=q[k];encajar(z)}});
- MISIONES.splice(0,MISIONES.length,...e.misiones);LUGARES.splice(0,LUGARES.length,...e.lugares);RUTAS.splice(0,RUTAS.length,...e.rutas);CAPAS.splice(0,9,...(e.capas||[1]));ANOMALIAS.splice(0,99,...(e.anomalias||[]));MISIONES.forEach(ubicar)}
-if(esDM)try{const b=JSON.parse(localStorage.getItem(BORRADOR));if(b){b.datos.capas??=[1];b.datos.anomalias??=[];if(JSON.stringify(b.datos)===publicado)localStorage.removeItem(BORRADOR);
- else{aplicar(b.datos);editando=true;if(b.base!==publicado)aviso='La página publicada cambió después de empezar este borrador. Si lo copias, reemplazará esos cambios.'}}}catch{}
+ MISIONES.splice(0,MISIONES.length,...e.misiones);LUGARES.splice(0,LUGARES.length,...e.lugares);RUTAS.splice(0,RUTAS.length,...e.rutas);CAPAS.splice(0,9,...(e.capas||[1]));ANOMALIAS.splice(0,99,...(e.anomalias||[]));Object.assign(NAVE,e.barco);MISIONES.forEach(ubicar)}
+if(esDM)try{const b=JSON.parse(localStorage.getItem(BORRADOR));if(b){alDia(b.datos);b.base=JSON.stringify(alDia(JSON.parse(b.base)));if(JSON.stringify(b.datos)===publicado)localStorage.removeItem(BORRADOR);
+ else{aplicar(b.datos);editando=true;if(b.base!==publicado)aviso='La página publicada cambió después de empezar este borrador. Si lo publicas, reemplazará esos cambios.'}}}catch{}
 MISIONES.forEach(ubicar);
 const crea=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
 function boton(t,f){const b=crea('button',t);b.onclick=f;return b}
@@ -179,12 +184,13 @@ function montar(){montados.forEach(m=>m.remove());montados=[];
 function pon(mk,si){if(mk&&si!==map.hasLayer(mk))si?mk.addTo(map):mk.remove()}
 // Desde el mundo se ven capitales, puertos y lo que esté en mar abierto; dentro de una región, todo.
 const DESDE_FUERA=['capital','puerto'];
-function verLugares(){for(const l of LUGARES)pon(l.mk,(l.capa||1)===capaV&&ve(l.tipo)&&aLaVista(l)&&(!!donde.z||!l.local&&(DESDE_FUERA.includes(l.tipo)||!zonaDe(l))));for(const q of RUTAS)pon(q.mk,capaV===1&&ve(q.frontera?'republica':'ruta')&&aLaVista(q)&&(!!donde.z||!q.local&&!q.frontera));for(const mk of propios.values())pon(mk,ve('mio'))}
+function verLugares(){pintarBarco();for(const l of LUGARES)pon(l.mk,(l.capa||1)===capaV&&ve(l.tipo)&&aLaVista(l)&&(!!donde.z||!l.local&&(DESDE_FUERA.includes(l.tipo)||!zonaDe(l))));for(const q of RUTAS)pon(q.mk,capaV===1&&ve(q.frontera?'republica':'ruta')&&aLaVista(q)&&(!!donde.z||!q.local&&!q.frontera));for(const mk of propios.values())pon(mk,ve('mio'))}
 // --- Nombres: se colocan a un lado u otro del símbolo para que no se pisen ---
 const regla=document.createElement('canvas').getContext('2d');
 function acomodar(){const corto=resumida(),tam=map.getSize(),cajas=[],en=(x,y,w,h)=>({x,y,w,h}),choca=a=>cajas.reduce((n,b)=>n+Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)),0);
  const P=o=>map.latLngToContainerPoint(o.mk.getLatLng()),hay=o=>o.mk&&map.hasLayer(o.mk),todos=LUGARES.filter(hay),lug=todos.filter(l=>l.tipo!=='republica'),mis=donde.z||editando?MISIONES.filter(hay):[],k=donde.z?1:.78;
  for(const l of lug){const p=P(l),n=TIPOS[l.tipo][3]*k;cajas.push(en(p.x-n/2,p.y-n/2,n,n))}for(const m of mis){const p=P(m);const g=m.principal?12:7;cajas.push(en(p.x-g,p.y-g,g*2,g*2))}
+ if(map.hasLayer(barcoMk)){const p=map.latLngToContainerPoint(barcoMk.getLatLng());cajas.push(en(p.x-15,p.y-15,30,30));if(!deCerca())cajas.push(en(p.x-44,p.y+14,88,18))}
  // Nombres de continentes, solo desde fuera: debajo de sus tierras
  for(const l of todos)if(l.tipo==='republica'){const p=P(l);regla.font='700 17px Georgia,serif';const w=regla.measureText(l.nombre.toUpperCase()).width+l.nombre.length*3;cajas.push(en(p.x-w/2,p.y-10,w,20))}
  marcasG.eachLayer(m=>{if(!m.region)return;const p=map.latLngToContainerPoint(m.getLatLng());regla.font='italic 600 17px Georgia,serif';const w=regla.measureText(m.region).width+m.region.length*1.5,ex=m.alerta?16:0;let mejor=[1e9,0];
@@ -198,6 +204,38 @@ function acomodar(){const corto=resumida(),tam=map.getSize(),cajas=[],en=(x,y,w,
   let m=null;for(const q of op){const c=choca(en(q[3],q[4],w,h))+(q[3]<izq()||q[3]+w>tam.x?w*h:0);if(!m||c<m.c)m={c,q};if(!c)break}
   o.mk.unbindTooltip();if(m.c>w*h*.25&&clase==='lbl lbl-menor'){o.mk.bindTooltip(crea('span',o.nombre),{direction:'top',offset:[0,-10],className:clase});continue}
   cajas.push(en(m.q[3],m.q[4],w,h));o.mk.bindTooltip(crea('span',o.nombre),{permanent:true,direction:m.q[0],offset:[m.q[1],m.q[2]],className:clase})}}
+// --- La Peregrina: de lejos, una flecha; de cerca, el barco ---
+const LARGO=k=>Math.min(340,90*Math.sqrt(k/5)),deCerca=()=>Math.pow(2,map.getZoom())>=5,nivelB=(n=NAVE.nivel)=>BARCO_NIVELES[n],seVeBarco=()=>editando||NAVE.visible;
+const imagenB=(n=NAVE.nivel)=>{while(n>0&&!BARCO_NIVELES[n].imagen)n--;return BARCO_NIVELES[n].imagen+'?v=1'};
+const barcoMk=L.marker(ll(NAVE.x,NAVE.y),{icon:L.divIcon({className:'barco',html:'<div class="nave"><img alt="" draggable="false"></div><div class="flecha"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L8 9 0 4.500-8 9z" fill="#ffd66b" stroke="#142029" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg></div><b>La Peregrina</b>',iconSize:[44,44]}),title:'La Peregrina',zIndexOffset:700,draggable:true}).bindPopup(()=>editando?formBarco():fichaBarco(),abre);
+barcoMk.on('click',()=>{if(colocando)map.closePopup()}).on('dragend',()=>{const p=barcoMk.getLatLng(),dx=p.lng-NAVE.x,dy=-p.lat-NAVE.y;if(Math.hypot(dx,dy)>.05)NAVE.rumbo=(Math.round(Math.atan2(dx,-dy)*180/Math.PI)+360)%360;NAVE.x=red(p.lng);NAVE.y=red(-p.lat);cambio();rehacer()});
+function pintarBarco(){pon(barcoMk,seVeBarco());if(!map.hasLayer(barcoMk))return;barcoMk.setLatLng(ll(NAVE.x,NAVE.y));barcoMk.dragging[editando&&!colocando?'enable':'disable']();
+ const e=barcoMk.getElement(),i=e.querySelector('img'),l=Math.round(LARGO(Math.pow(2,map.getZoom()))),src=imagenB();if(i.getAttribute('src')!==src)i.src=src;
+ e.classList.toggle('cerca',deCerca());e.classList.toggle('viva',NAVE.nivel>0);e.classList.toggle('oculta',!NAVE.visible);i.style.width=l+'px';
+ e.querySelector('.nave').style.transform='rotate('+(NAVE.rumbo+90)+'deg)';e.querySelector('svg').style.transform='rotate('+NAVE.rumbo+'deg)';
+ const a=NAVE.rumbo*Math.PI/180;e.querySelector('b').style.top=(22+(deCerca()?Math.abs(Math.cos(a))*l/2+Math.abs(Math.sin(a))*l*.08+4:15))+'px'}
+map.on('zoomend',()=>pintarBarco());
+const numeros=n=>[['Puntos de golpe',n.pg],['Umbral de daño',n.umbral],['Clase de armadura',n.ca]];
+function datosB(){const d=crea('dl',undefined,'datos-barco');for(const[t,v]of numeros(nivelB())){const q=crea('div');q.append(crea('dt',t),crea('dd',v));d.append(q)}return d}
+const tituloB=()=>'Nivel '+NAVE.nivel+' · '+nivelB().nombre;
+function fichaBarco(){const d=crea('div',undefined,'pop');d.append(crea('h3','La Peregrina'),crea('p',tituloB()),boton('Ver el barco',()=>{map.closePopup();abrirBarco()}));if(!deCerca()){const b=boton('Acercarme',irBarco);b.style.marginLeft='8px';d.append(b)}return d}
+function irBarco(){map.closePopup();if(movil())abrir(false);const z=zonaDe(NAVE),fin=()=>{const k=Math.min(map.getMaxZoom(),Math.max(map.getZoom(),Math.log2(12))),c=map.project(ll(NAVE.x,NAVE.y),k);map.setView(map.unproject(c.add([-izq()/2,0]),k),k,{animate:!quieto})};
+ if(donde.z===z&&!donde.a)return fin();history.pushState(null,'',z?'#zona-'+z.id:'#mundo');viajar(z?{n:'zona',z}:{n:'mundo'},fin)}
+// Qué cambia en un nivel respecto del anterior
+function cambiosB(n){const a=BARCO_NIVELES[n-1],b=BARCO_NIVELES[n];if(!a)return[];const r=numeros(b).filter(([t,v],i)=>numeros(a)[i][1]!==v).map(([t,v])=>[t,v]);for(const[t,v]of Object.entries(b.sistemas))if(a.sistemas[t]!==v)r.push([t,v]);if(b.capa)r.push(['Mapa','Se abre la capa '+NOMBRE_CAPA[b.capa]]);return r}
+function listaB(q){const u=crea('ul',undefined,'cambios-barco');for(const[t,v]of q){const l=crea('li');l.append(crea('b',t+': '),String(v));u.append(l)}return u}
+function abrirBarco(){abierta=null;const f=$('#ficha'),n=nivelB(),i=crea('img'),g=crea('dl',undefined,'sistemas'),nuevos=new Set(cambiosB(NAVE.nivel).map(q=>q[0]));$('#cerrar span').textContent='Volver al mapa';i.src=imagenB();i.alt='La Peregrina vista desde arriba';i.className='foto-barco'+(NAVE.nivel?' viva':'');
+ for(const[t,v]of Object.entries(n.sistemas)){const d=crea('div'),dt=crea('dt',t);if(nuevos.has(t))dt.append(crea('em','Nuevo'));d.append(dt,crea('dd',v));g.append(d)}
+ const pr=crea('ol',undefined,'escala');BARCO_NIVELES.forEach((q,k)=>{const l=crea('li',undefined,k===NAVE.nivel?'es':k<NAVE.nivel?'ya':'');l.append(crea('b','Nivel '+k),crea('span',k<=NAVE.nivel||editando?q.nombre:'Por descubrir'));pr.append(l)});
+ $('#contenido').replaceChildren(crea('h1','La Peregrina'),i,pr,crea('p',n.resumen,'resumen'),datosB(),crea('h2','Sistemas'),g);if(!f.open)f.showModal();f.scrollTop=0;$('#cerrar').focus()}
+// Subir o bajar de nivel aplica solo lo que ese nivel trae: ficha, brillo de las venas y capas del mapa
+function ponNivel(n){const a=NAVE.nivel;NAVE.nivel=n;BARCO_NIVELES.forEach((q,k)=>{if(q.capa&&(a>=k)!==(n>=k)){const i=CAPAS.indexOf(q.capa);if(n>=k&&i<0)CAPAS.push(q.capa);else if(n<k&&i>=0)CAPAS.splice(i,1)}});cambio();rehacer()}
+function controlRumbo(id){const i=crea('input');i.type='range';i.min=0;i.max=359;i.value=NAVE.rumbo;i.oninput=()=>{NAVE.rumbo=+i.value;cambio('rumbo');pintarBarco()};return campo('Hacia dónde apunta la proa',i,id)}
+function formBarco(){const d=crea('div',undefined,'pop');d.onkeydown=e=>e.stopPropagation();d.append(crea('h3','La Peregrina'),crea('p',tituloB()),controlRumbo('rumbo-ficha'),boton('Ver el barco',()=>{map.closePopup();abrirBarco()}));return d}
+function panelBarco(){const s=$('#sec-barco');s.hidden=!seVeBarco()||editando;const dos=crea('div',undefined,'dos');dos.append(boton('Ir al barco',irBarco),boton('Ver ficha',abrirBarco));$('#resumen-barco').replaceChildren(crea('p',tituloB()),dos);
+ if(!esDM)return;const g=$('#niveles-barco');g.replaceChildren(...BARCO_NIVELES.map((q,k)=>{const b=boton(k,()=>{if(k!==NAVE.nivel){ponNivel(k);$('#niveles-barco').children[k].focus()}});b.setAttribute('aria-pressed',k===NAVE.nivel);b.setAttribute('aria-label','Nivel '+k+', '+q.nombre);return b}));
+ const v=NAVE.nivel,det=crea('div');det.append(crea('p',tituloB()));if(v)det.append(crea('p','Este nivel trajo:'),listaB(cambiosB(v)));if(BARCO_NIVELES[v+1]){const x=crea('details');x.append(crea('summary','Qué hará el nivel '+(v+1)),listaB(cambiosB(v+1)));det.append(x)}$('#detalle-barco').replaceChildren(det);
+ const w=$('#ver-barco');w.setAttribute('aria-checked',NAVE.visible)}
 // --- Regiones y misiones ---
 const pts=ZONAS.map(()=>[]);for(const q of COSTAS){let X=0,Y=0;const p=[];for(let i=0;i<q.length;i+=2){X+=q[i];Y+=q[i+1];p.push(ll(q[i],q[i+1]))}
  const k=q.length/2,i=ZONAS.findIndex(z=>{const[a,b,c,d]=MARCOS[z.id];return X/k>=a&&X/k<=a+c&&Y/k>=b&&Y/k<=b+d});if(i>=0)pts[i].push(p)}
@@ -273,6 +311,7 @@ function abrir(si){document.body.classList.toggle('abierto',si);$('#menu').setAt
 $('#menu').onclick=()=>{abrir(!document.body.classList.contains('abierto'));if(!movil())ajustar()};
 map.on('click',e=>{if(!colocando){if(movil())abrir(false);return}const x=+e.latlng.lng.toFixed(2),y=+(-e.latlng.lat).toFixed(2),t=colocando;
  if(t==='ruta')return punto(x,y);colocar(false);
+ if(t==='barco'){NAVE.x=x;NAVE.y=y;cambio();return rehacer()}
  if(t==='mio'){const o={nombre:'Mi marcador '+(mio.marcadores.length+1),x,y};mio.marcadores.push(o);guardar();const mk=pinMio(o);muestra('mio');panel();mk.addTo(map).openPopup();return}
  muestra(t);let o;if(t==='mision'||t==='principal'){o={id:Math.max(0,...MISIONES.map(m=>m.id))+1,nombre:t==='principal'?'Misión principal nueva':'Misión secundaria nueva',desde:inicial,x,y};if(t==='principal')o.principal=true;ubicar(o);MISIONES.push(o)}
  else{o={id:nuevoId(),tipo:t,nombre:UNO[t]+(['tienda','capital','capitalrep','republica','ciudad','fuerte'].includes(t)?' nueva':t==='ruinas'?' nuevas':' nuevo'),x,y};if(capaV>1)o.capa=capaV;LUGARES.push(o)}
@@ -280,15 +319,15 @@ map.on('click',e=>{if(!colocando){if(movil())abrir(false);return}const x=+e.latl
 const nuevoId=()=>'n'+Date.now().toString(36);
 function muestra(t){if(!ve(t))filtrar(mio.ocultas.filter(x=>x!==t))}
 function colocar(t){colocando=t;document.body.classList.toggle('colocar',!!t);$('#aviso').hidden=!t;$('#terminar').hidden=t!=='ruta';
- $('#aviso span').textContent=t==='ruta'?'Toca el mapa punto por punto. Puedes tocar puertos.':'Toca el mapa para colocar: '+(UNO[t]||'').toLowerCase()+'.';
+ $('#aviso span').textContent=t==='ruta'?'Toca el mapa punto por punto. Puedes tocar puertos.':'Toca el mapa para colocar: '+(t==='barco'?'La Peregrina':UNO[t]||'').replace(/^./,c=>t==='barco'?c:c.toLowerCase())+'.';
  if(!t){trazo=null;linea.setLatLngs([])}if(t){map.closePopup();if(movil())abrir(false)}montar()}
 // --- Modo editor ---
-let trazo=null,rehace=null,previo=JSON.stringify(estado()),ultima=null;const historia=[],linea=L.polyline([],{color:'#e3a82b',weight:3,interactive:false}).addTo(map);
+let trazo=null,rehace=null,subiendo=false,previo=JSON.stringify(estado()),ultima=null;const historia=[],rehechas=[],apila=(l,v)=>{l.push(v);if(l.length>PASOS)l.shift()},linea=L.polyline([],{color:'#e3a82b',weight:3,interactive:false}).addTo(map);
 function punto(x,y){(trazo??=[]).push([x,y]);linea.setLatLngs(trazo.map(p=>ll(...p)))}
 function terminar(){if(!trazo||trazo.length<2)return colocar(false);let q=rehace;if(q)q.puntos=trazo;else RUTAS.push(q={id:nuevoId(),nombre:'Ruta nueva',puntos:trazo});rehace=null;muestra('ruta');cambio();colocar(false);rehacer()}
-function cambio(clave){const a=JSON.stringify(estado());if(a===previo)return;if(!clave||clave!==ultima)historia.push(previo);ultima=clave||null;previo=a;
+function cambio(clave){const a=JSON.stringify(estado());if(a===previo)return;if(!clave||clave!==ultima||!historia.length)apila(historia,previo);rehechas.length=0;ultima=clave||null;previo=a;
  try{localStorage.setItem(BORRADOR,JSON.stringify({base:publicado,datos:estado()}))}catch{}panel();textos();editor()}
-function rehacer(){montar();marcas();panel();textos();editor();listaAnomalias();verCapa(capaV);trasAnomalias.pide?.()}
+function rehacer(){panelBarco();montar();marcas();panel();textos();editor();listaAnomalias();verCapa(capaV);trasAnomalias.pide?.()}
 trasAnomalias.pide=()=>{if(donde.a&&!encendida(donde.a))ir('mundo');else if(hoja&&!turnoActivo)pintarAnomalias()};
 function volver(json){map.closePopup();aplicar(JSON.parse(json));sesion=Math.max(1,inicial);previo=json;ultima=null;
  try{if(json===publicado)localStorage.removeItem(BORRADOR);else localStorage.setItem(BORRADOR,JSON.stringify({base:publicado,datos:estado()}))}catch{}
@@ -309,23 +348,48 @@ function formulario(o,t){const d=crea('div',undefined,'pop');d.onkeydown=e=>e.st
  const f=crea('div',undefined,'dos'),b=boton('Borrar',()=>{const g=t==='mision'?MISIONES:t==='ruta'?RUTAS:LUGARES;g.splice(g.indexOf(o),1);map.closePopup();cambio();rehacer()});
  if(t==='mision')f.append(boton('Ver ficha',()=>{map.closePopup();ir('mision-'+o.id)}));if(t==='ruta')f.append(boton('Redibujar',()=>{rehace=o;colocar('ruta')}));f.append(b);d.append(f);return d}
 function archivo(){const e=estado(),j=a=>'[\n '+a.map(o=>JSON.stringify(o)).join(',\n ')+'\n]';
- return'// Datos del mapa de Nostos. Este archivo lo genera el modo editor (dirección de la página + ?dm).\n// Posiciones en un lienzo de 1000 x 1000. "desde" = sesión a partir de la que aparece.\nconst FOTO_MUNDO='+JSON.stringify(FOTO_MUNDO)+';\nconst SESION_INICIAL='+inicial+';\nconst ZONAS='+j(e.zonas)+';\nconst MISIONES='+j(e.misiones)+';\nconst LUGARES='+j(e.lugares)+';\nconst RUTAS='+j(e.rutas)+';\n// Capas que ven los jugadores y anomalías ya descubiertas.\nconst CAPAS='+JSON.stringify(e.capas)+';\nconst ANOMALIAS='+JSON.stringify(e.anomalias)+';\n'}
+ return'// Datos del mapa de Nostos. Este archivo lo genera el modo editor (dirección de la página + ?dm).\n// Posiciones en un lienzo de 1000 x 1000. "desde" = sesión a partir de la que aparece.\nconst FOTO_MUNDO='+JSON.stringify(FOTO_MUNDO)+';\nconst SESION_INICIAL='+inicial+';\nconst ZONAS='+j(e.zonas)+';\nconst MISIONES='+j(e.misiones)+';\nconst LUGARES='+j(e.lugares)+';\nconst RUTAS='+j(e.rutas)+';\n// Capas que ven los jugadores y anomalías ya descubiertas.\nconst CAPAS='+JSON.stringify(e.capas)+';\nconst ANOMALIAS='+JSON.stringify(e.anomalias)+';\n// La Peregrina: posición, rumbo en grados (0 = norte), nivel (0 a 3) y si la ven los jugadores.\nconst BARCO='+JSON.stringify(e.barco)+';\n'}
 function editor(){const hay=previo!==publicado;$('#dm').hidden=!esDM;$('#editar').textContent=editando?'Ver como jugador':'Editar el mapa';$('#editar').setAttribute('aria-pressed',editando);$('#herramientas').hidden=!editando;$('#ses').hidden=editando;
- $('#deshacer').disabled=!historia.length;$('#descartar').disabled=$('#copiar').disabled=$('#bajar').disabled=!hay;$('#estado').textContent=aviso||(hay?'Tienes cambios sin publicar, guardados en este navegador.':'No hay cambios pendientes.');$('#sesion-jugadores').value=inicial;document.body.classList.toggle('editando',editando);document.body.classList.toggle('con-zonas',editando&&zonasOn);const sw=$('#mover-zonas');sw.setAttribute('aria-checked',zonasOn);$('#ayuda-zonas').hidden=!zonasOn}
+ for(const[q,l]of[['deshacer',historia],['rehacer',rehechas]])for(const b of document.querySelectorAll('.'+q)){b.disabled=!l.length;b.title=(q==='deshacer'?'Deshacer (Ctrl+Z)':'Rehacer (Ctrl+Y)')+': '+l.length+' de '+PASOS}
+ $('#pasos').hidden=!editando;$('#publicar').disabled=subiendo||!hay;$('#descartar').disabled=$('#copiar').disabled=$('#bajar').disabled=!hay;$('#estado').textContent=aviso||(hay?'Tienes cambios sin publicar, guardados en este navegador.':'No hay cambios pendientes.');$('#sesion-jugadores').value=inicial;document.body.classList.toggle('editando',editando);document.body.classList.toggle('con-zonas',editando&&zonasOn);const sw=$('#mover-zonas');sw.setAttribute('aria-checked',zonasOn);$('#ayuda-zonas').hidden=!zonasOn}
 function nombresZonas(){$('#regiones').replaceChildren(...ZONAS.map(z=>{const i=crea('input');i.value=z.nombre;i.maxLength=60;i.oninput=()=>{z.nombre=i.value.trim()||'Zona '+z.id;cambio('z'+z.id)};return campo('Región '+z.id,i,'region-'+z.id)}))}
 $('#editar').onclick=()=>{editando=!editando;if(colocando)colocar(false);map.closePopup();if(!editando)sesion=inicial;rehacer();hallar()};
 $('#anadir').append(...['mision','principal',...Object.keys(TIPOS),'ruta'].map(t=>{const b=crea('button');b.dataset.pon=t;b.innerHTML='<i class="ico">'+dibujo(t)+'</i>';b.append({ruta:'Ruta',mision:'Secundaria',principal:'Principal'}[t]||UNO[t]);return b}));
 for(const b of document.querySelectorAll('[data-pon]'))b.onclick=()=>{rehace=null;colocar(b.dataset.pon)};
 $('#mover-zonas').onclick=()=>{zonasOn=!zonasOn;map.closePopup();if(zonasOn&&donde.z)ir('mundo');rehacer()};
 $('#zonas-reset').onclick=()=>{for(const z of ZONAS){for(const k of['nx','ny'])delete z[k];[z.x,z.y,z.w,z.h]=MARCOS[z.id];encajar(z)}MISIONES.forEach(ubicar);map.closePopup();cambio();rehacer()};
-$('#terminar').onclick=terminar;$('#deshacer').onclick=()=>{if(historia.length)volver(historia.pop())};
-$('#descartar').onclick=()=>{historia.push(previo);aviso='';volver(publicado)};
+$('#terminar').onclick=terminar;
+const deshacer=()=>{if(!historia.length)return;const q=historia.pop();apila(rehechas,previo);volver(q)},rehaz=()=>{if(!rehechas.length)return;const q=rehechas.pop();apila(historia,previo);volver(q)};
+for(const b of document.querySelectorAll('.deshacer'))b.onclick=deshacer;for(const b of document.querySelectorAll('.rehacer'))b.onclick=rehaz;
+addEventListener('keydown',e=>{if(!editando||colocando||!(e.ctrlKey||e.metaKey)||e.altKey||$('#ficha').open||e.target.matches('input:not([type=range]),textarea,select'))return;const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();deshacer()}else if(k==='y'||k==='z'){e.preventDefault();rehaz()}});
+$('#ver-barco').onclick=()=>{NAVE.visible=!NAVE.visible;cambio();rehacer();$('#ver-barco').focus()};$('#ir-barco').onclick=irBarco;$('#traer-barco').onclick=()=>colocar('barco');
+$('#descartar').onclick=()=>{apila(historia,previo);rehechas.length=0;aviso='';volver(publicado)};
 $('#vaciar').onclick=()=>{map.closePopup();MISIONES.length=LUGARES.length=RUTAS.length=0;cambio();rehacer()};
 $('#sesion-jugadores').oninput=e=>{inicial=Math.min(SESION_MAX,Math.max(1,parseInt(e.target.value)||1));sesion=inicial;const v=e.target.value;cambio('ses');montar();marcas();e.target.value=v};
-$('#copiar').onclick=async()=>{const t=archivo(),a=$('#texto');a.value=t;try{await navigator.clipboard.writeText(t);$('#estado').textContent='Copiado. Pégaselo a Claude en el chat para publicarlo.'}catch{a.hidden=false;a.focus();a.select();$('#estado').textContent='Copia el texto del recuadro y pégaselo a Claude en el chat.'}};
+$('#copiar').onclick=async()=>{const t=archivo(),a=$('#texto');a.value=t;try{await navigator.clipboard.writeText(t);$('#estado').textContent='Copiado. Sirve de respaldo, o para pegárselo a Claude.'}catch{a.hidden=false;a.focus();a.select();$('#estado').textContent='Copia el texto del recuadro.'}};
 $('#bajar').onclick=()=>{const u=URL.createObjectURL(new Blob([archivo()],{type:'text/javascript'})),a=crea('a');a.href=u;a.download='datos.js';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+// --- Publicar en GitHub desde el editor. La clave la crea el DM, vale solo para este proyecto y no sale de su navegador ---
+const API='https://api.github.com/repos/bituc2006-web/Nostos/contents/datos.js',CLAVE_GH='nostos-clave-github';let forzar=false;
+const claveGH=()=>{try{return localStorage.getItem(CLAVE_GH)||''}catch{return''}},di=t=>{$('#estado').textContent=t},b64=t=>{let s='';for(const c of new TextEncoder().encode(t))s+=String.fromCharCode(c);return btoa(s)},deB64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const leerDatos=t=>JSON.stringify(estadoDe(...new Function(t+"\nreturn[SESION_INICIAL,ZONAS,MISIONES,LUGARES,RUTAS,typeof CAPAS==='undefined'?[1]:CAPAS,typeof ANOMALIAS==='undefined'?[]:ANOMALIAS,typeof BARCO==='undefined'?{}:BARCO]")()));
+function verClave(){const si=!!claveGH();$('#con-clave').hidden=!si;$('#sin-clave').hidden=si}
+async function gh(metodo,cuerpo){const r=await fetch(API+(cuerpo?'':'?ref=main'),{method:metodo,cache:'no-store',headers:{Authorization:'Bearer '+claveGH(),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:cuerpo&&JSON.stringify(cuerpo)});
+ if(!r.ok)throw Object.assign(new Error(r.status),{estado:r.status});return r.json()}
+async function publicar(){if(subiendo||previo===publicado)return;if(!claveGH()){$('#clave-gh').open=true;$('#clave').focus();return di('Falta conectar con GitHub. Es una sola vez: sigue los pasos de abajo.')}
+ subiendo=true;editor();di('Publicando…');const json=previo,texto=archivo();let msg;
+ try{const a=await gh('GET'),remoto=leerDatos(deB64(a.content));
+  if(remoto!==publicado&&remoto!==json&&!forzar){forzar=true;$('#publicar').textContent='Publicar de todas formas';msg='El mapa publicado cambió desde que abriste esta página, así que no publiqué nada. Recarga para verlo, o pulsa otra vez para reemplazarlo con lo tuyo.'}
+  else{if(remoto!==json)await gh('PUT',{message:'Mapa actualizado desde el editor',content:b64(texto),sha:a.sha,branch:'main'});
+   publicado=json;aviso='';forzar=false;$('#publicar').textContent='Publicar';try{if(previo===publicado)localStorage.removeItem(BORRADOR);else localStorage.setItem(BORRADOR,JSON.stringify({base:publicado,datos:estado()}))}catch{}
+   msg='Publicado. Los jugadores lo verán en uno o dos minutos, al recargar.';esperar(json)}}
+ catch(e){msg={401:'GitHub no aceptó la clave. Puede haber vencido: crea otra y guárdala de nuevo.',403:'La clave no tiene permiso para escribir en Nostos. Revisa que Contents esté en Read and write.',404:'La clave no llega al proyecto Nostos. Revisa que lo hayas elegido al crearla.',409:'Alguien publicó justo ahora. Vuelve a intentarlo.'}[e.estado]||'No se pudo publicar'+(e.estado?' (error '+e.estado+')':': revisa tu conexión')+'. Tus cambios siguen guardados aquí.';if([401,403,404].includes(e.estado))$('#clave-gh').open=true}
+ subiendo=false;editor();di(msg)}
+// Avisa cuando la página pública ya entrega lo nuevo
+async function esperar(json){for(let i=0;i<30;i++){await new Promise(f=>setTimeout(f,10000));if(publicado!==json)return;try{if(leerDatos(await(await fetch('datos.js?t='+Date.now(),{cache:'no-store'})).text())===json){if(previo===publicado)di('Listo: los jugadores ya ven los cambios al recargar.');return}}catch{}}}
+$('#publicar').onclick=publicar;$('#guardar-clave').onclick=()=>{const v=$('#clave').value.trim();if(!v)return $('#clave').focus();try{localStorage.setItem(CLAVE_GH,v)}catch{return di('Este navegador no deja guardar la clave.')}$('#clave').value='';$('#clave-gh').open=false;verClave();di('Clave guardada en este navegador. Ya puedes publicar.')};
+$('#olvidar-clave').onclick=()=>{try{localStorage.removeItem(CLAVE_GH)}catch{}verClave();di('Clave borrada de este navegador.')};if(esDM)verClave();
 $('#nuevo').onclick=()=>colocar('mio');$('#cancelar').onclick=()=>{rehace=null;colocar(false)};
-nombresZonas();editor();listaAnomalias();botonesCapa();abrir(!movil());panel();textos();map.setView(ll(500,500),-1,{animate:false});montar();
+nombresZonas();editor();listaAnomalias();panelBarco();botonesCapa();abrir(!movil());panel();textos();map.setView(ll(500,500),-1,{animate:false});montar();
 {const d=leer();viajar(d,()=>{if(d.m)abrirFicha(d.m)})}
 let tam=innerWidth+'x'+innerHeight;addEventListener('resize',()=>{const t=innerWidth+'x'+innerHeight;if(t!==tam){tam=t;ajustar()}});
 }

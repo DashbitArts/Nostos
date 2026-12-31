@@ -4,11 +4,12 @@
 <meta name="claude:search" content="Mapa interactivo en desarrollo de un mundo oceánico de fantasía para una campaña de rol. Al tocar una región del planeta se abre su mapa, y cada misión tiene una ficha con resumen, dificultad, recompensa e imágenes. Un panel lateral permite buscar lugares, filtrar por categoría, poner marcadores propios y anotar misiones completadas. Planeta en forma de disco pintado como una imagen de satélite, parecido a los mapas de videojuegos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="estilo.css?v=21"></head><body>
+<link rel="stylesheet" href="estilo.css?v=22"></head><body>
 <div id="map"></div><div id="velo"></div>
 <button id="volver" hidden><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2L2 9l7 7M2 9h18"/></svg><span>Volver al mundo</span></button>
 <div id="capas" class="caja" role="group" aria-label="Capa del mapa" hidden></div>
 <div id="pie" class="caja" aria-live="polite"><h1></h1><p></p><div id="texto-anom"></div><div id="lista"></div></div>
+<div id="pasos" class="caja" role="group" aria-label="Deshacer y rehacer" hidden><button class="deshacer" aria-label="Deshacer"><svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1L1.500 5.500 6 10M2 5.500h10a5.500 5.500 0 0 1 0 11H7"/></svg></button><button class="rehacer" aria-label="Rehacer"><svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 1l4.500 4.500L14 10M18 5.500H8a5.500 5.500 0 0 0 0 11h5"/></svg></button></div>
 <div id="aviso" class="caja" role="status" hidden><span></span><button id="terminar">Terminar</button><button id="cancelar">Cancelar</button></div>
 <button id="menu" aria-controls="panel" aria-label="Abrir o cerrar el panel"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="2"><path d="M0 2h20M0 8h20M0 14h20"/></svg></button>
 <aside id="panel" aria-label="Panel del mapa">
@@ -20,17 +21,33 @@
 <button id="mover-zonas" role="switch" aria-checked="false"><span>Mover zonas</span><i></i></button>
 <div id="ayuda-zonas" hidden><p>Arrastra el nombre para moverlo. El recuadro amarillo es lo que se toca para entrar: muévelo con ✥ y cambia su tamaño con ⤡.</p><button id="zonas-reset" class="lleno">Restablecer todas las zonas</button></div>
 <h3>Añadir</h3><div class="dos" id="anadir"></div>
+<h3>La Peregrina</h3>
+<p>Elige su nivel y el mapa aplica solo lo que trae: ficha, venas y capas.</p>
+<div id="niveles-barco" role="group" aria-label="Nivel de La Peregrina"></div><div id="detalle-barco"></div>
+<button id="ver-barco" class="inter" role="switch" aria-checked="false"><span>La ven los jugadores</span><i></i></button>
+<div class="dos"><button id="ir-barco">Ir al barco</button><button id="traer-barco">Colocar en el mapa</button></div>
+<p>También puedes arrastrarla: la proa gira hacia donde la lleves.</p>
 <h3>Capas que ven los jugadores</h3><div id="capas-jugadores"></div>
 <h3>Anomalías descubiertas</h3><p id="anom-cuenta" role="status"></p><p>Enciende las que ya encontraron. Toca un nombre para ir a verla.</p>
 <details open><summary>En el mar</summary><div id="anom-0"></div></details><details><summary>Ruinas Ningen</summary><div id="anom-1"></div></details><details><summary>En tierra</summary><div id="anom-2"></div></details>
 <details><summary>Nombres de las regiones</summary><div id="regiones"></div></details>
 <div class="campo"><label for="sesion-jugadores">Sesión que ven los jugadores</label><input type="number" id="sesion-jugadores" min="1" max="60"></div>
 <h3>Cambios</h3><p id="estado" role="status"></p>
-<button id="copiar" class="lleno">Copiar cambios</button>
-<div class="dos"><button id="deshacer">Deshacer</button><button id="bajar">Descargar</button><button id="vaciar">Vaciar mapa</button><button id="descartar">Descartar todo</button></div>
+<button id="publicar" class="lleno">Publicar</button>
+<details id="clave-gh"><summary>Conexión con GitHub</summary>
+<div id="con-clave"><p>Este navegador ya puede publicar.</p><button id="olvidar-clave" class="lleno">Olvidar la clave</button></div>
+<div id="sin-clave"><p>Se hace una sola vez en cada navegador.</p><ol>
+<li><a href="https://github.com/settings/personal-access-tokens/new?name=Mapa+de+Nostos&description=Publicar+desde+el+editor&target_name=bituc2006-web&expires_in=90&contents=write" target="_blank" rel="noopener">Abre esta página de GitHub</a>.</li>
+<li>En <b>Repository access</b> elige <b>Only select repositories</b> y marca <b>Nostos</b>.</li>
+<li>En <b>Permissions</b>, <b>Contents</b> debe decir <b>Read and write</b>.</li>
+<li>Pulsa <b>Generate token</b>, copia la clave y pégala aquí.</li></ol></div>
+<div class="campo"><label for="clave">Clave de GitHub</label><input type="password" id="clave" autocomplete="off" placeholder="github_pat_…"></div><button id="guardar-clave" class="lleno">Guardar clave</button>
+<p>Queda solo en este navegador. No la compartas ni la pegues en un chat, y no la guardes en un computador ajeno.</p></details>
+<div class="dos"><button class="deshacer">Deshacer</button><button class="rehacer">Rehacer</button><button id="copiar">Copiar respaldo</button><button id="bajar">Descargar</button><button id="vaciar">Vaciar mapa</button><button id="descartar">Descartar todo</button></div>
 <textarea id="texto" rows="5" readonly hidden aria-label="Cambios para copiar"></textarea>
 <p>Lo que publiques lo puede leer cualquiera en GitHub, también las misiones de sesiones futuras. Ponles nombres neutros hasta revelarlas.</p>
 </div></section>
+<section id="sec-barco" hidden><h2>La Peregrina</h2><div id="resumen-barco"></div></section>
 <section><input type="search" id="buscar" placeholder="Buscar un lugar" aria-label="Buscar un lugar" autocomplete="off"><div id="hallados"></div></section>
 <section><h2>Mostrar en el mapa</h2><div class="dos"><button id="todo">Mostrar todo</button><button id="nada">Ocultar todo</button></div><div id="cats" style="margin-top:8px"></div></section>
 <section><h2>Misiones completadas</h2><div id="avance"></div></section>
@@ -39,5 +56,5 @@
 <section><p style="margin:0;font-size:14px">Tus marcadores y tu avance se guardan solo en este navegador.</p></section>
 </aside>
 <dialog id="ficha" aria-label="Ficha de la misión"><button id="cerrar"><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2L2 9l7 7M2 9h18"/></svg><span></span></button><div id="contenido"></div></dialog>
-<script src="leaflet.js"></script><script src="datos.js?v=21"></script><script src="costas.js?v=21"></script><script src="mosaico.js?v=21"></script><script src="capas.js?v=21"></script><script src="anomalias.js?v=21"></script><script src="mapa.js?v=21"></script>
+<script src="leaflet.js"></script><script>document.write('<script src="datos.js?t='+Math.floor(Date.now()/30000)+'"><\/script>')</script><script src="costas.js?v=22"></script><script src="mosaico.js?v=22"></script><script src="capas.js?v=22"></script><script src="anomalias.js?v=22"></script><script src="barco.js?v=22"></script><script src="mapa.js?v=22"></script>
 </body></html>
