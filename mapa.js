@@ -365,7 +365,8 @@ $('#sesion-jugadores').oninput=e=>{inicial=Math.min(SESION_MAX,Math.max(1,parseI
 $('#copiar').onclick=async()=>{const t=archivo(),a=$('#texto');a.value=t;try{await navigator.clipboard.writeText(t);$('#estado').textContent='Copiado. Sirve de respaldo, o para pegárselo a Claude.'}catch{a.hidden=false;a.focus();a.select();$('#estado').textContent='Copia el texto del recuadro.'}};
 $('#bajar').onclick=()=>{const u=URL.createObjectURL(new Blob([archivo()],{type:'text/javascript'})),a=crea('a');a.href=u;a.download='datos.js';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 // --- Publicar en GitHub desde el editor. La clave la crea el DM, vale solo para este proyecto y no sale de su navegador ---
-const API='https://api.github.com/repos/bituc2006-web/Nostos/contents/datos.js',CLAVE_GH='nostos-clave-github';let forzar=false;
+// El dueño sale de la dirección de la página, así que sobrevive a un cambio de usuario
+const DUENO=/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'DashbitArts',API='https://api.github.com/repos/'+DUENO+'/Nostos/contents/datos.js',CLAVE_GH='nostos-clave-github';let forzar=false;
 const claveGH=()=>{try{return localStorage.getItem(CLAVE_GH)||''}catch{return''}},di=t=>{$('#estado').textContent=t},b64=t=>{let s='';for(const c of new TextEncoder().encode(t))s+=String.fromCharCode(c);return btoa(s)},deB64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 const leerDatos=t=>JSON.stringify(estadoDe(...new Function(t+"\nreturn[SESION_INICIAL,ZONAS,MISIONES,LUGARES,RUTAS,typeof CAPAS==='undefined'?[1]:CAPAS,typeof ANOMALIAS==='undefined'?[]:ANOMALIAS,typeof BARCO==='undefined'?{}:BARCO]")()));
 function verClave(){const si=!!claveGH();$('#con-clave').hidden=!si;$('#sin-clave').hidden=si}
